@@ -1,19 +1,364 @@
+// Estado global da demonstracao
+(function inicializarNexusStore() {
+    const STORE_KEY = 'nexusStoreState';
+    const preferenciasLegadas = {
+        thickBorders: 'nexusA11yThickBorders',
+        highContrast: 'nexusA11yHighContrast',
+        reducedMotion: 'nexusA11yReducedMotion'
+    };
+
+    function lerJSON(chave) {
+        try {
+            const valor = localStorage.getItem(chave);
+            return valor ? JSON.parse(valor) : null;
+        } catch (erro) {
+            console.error(`Não foi possível ler ${chave} do armazenamento local.`, erro);
+            return null;
+        }
+    }
+
+    function lerPreferenciaLegada(chave) {
+        try {
+            return localStorage.getItem(chave) === 'true';
+        } catch (erro) {
+            console.error('Não foi possível ler uma preferência de acessibilidade.', erro);
+            return false;
+        }
+    }
+
+    const salvo = lerJSON(STORE_KEY);
+    const estadoInicial = {
+        manager: salvo && salvo.manager ? salvo.manager : null,
+        institution: salvo && salvo.institution ? salvo.institution : null,
+        session: salvo && salvo.session ? salvo.session : { authenticated: false },
+        indicators: salvo && salvo.indicators ? salvo.indicators : { rates: null, currencies: null, updatedAt: null },
+        simulations: salvo && Array.isArray(salvo.simulations) ? salvo.simulations : [],
+        preferences: {
+            thickBorders: salvo && salvo.preferences ? !!salvo.preferences.thickBorders : lerPreferenciaLegada(preferenciasLegadas.thickBorders),
+            highContrast: salvo && salvo.preferences ? !!salvo.preferences.highContrast : lerPreferenciaLegada(preferenciasLegadas.highContrast),
+            reducedMotion: salvo && salvo.preferences ? !!salvo.preferences.reducedMotion : lerPreferenciaLegada(preferenciasLegadas.reducedMotion),
+            tutorialDismissed: salvo && salvo.preferences ? !!salvo.preferences.tutorialDismissed : false
+        }
+    };
+
+    function reducer(state, action) {
+        switch (action.type) {
+            case 'REGISTER_ACCOUNT':
+                return Object.assign({}, state, {
+                    manager: action.manager,
+                    institution: action.institution,
+                    session: { authenticated: true, authenticatedAt: new Date().toISOString() }
+                });
+            case 'LOGIN':
+                return Object.assign({}, state, {
+                    session: { authenticated: true, authenticatedAt: new Date().toISOString() }
+                });
+            case 'LOGOUT':
+                return Object.assign({}, state, {
+                    session: { authenticated: false }
+                });
+            case 'UPDATE_ACCOUNT':
+                return Object.assign({}, state, {
+                    manager: Object.assign({}, state.manager, action.manager),
+                    institution: Object.assign({}, state.institution, action.institution)
+                });
+            case 'SET_PREFERENCE':
+                return Object.assign({}, state, {
+                    preferences: Object.assign({}, state.preferences, { [action.name]: !!action.value })
+                });
+            case 'SET_MARKET_DATA':
+                return Object.assign({}, state, {
+                    indicators: Object.assign({}, state.indicators, action.indicators)
+                });
+            case 'SAVE_SIMULATION':
+                return Object.assign({}, state, {
+                    simulations: [action.simulation].concat(state.simulations || [])
+                });
+            case 'DELETE_SIMULATION':
+                return Object.assign({}, state, {
+                    simulations: state.simulations.filter((item) => item.id !== action.id)
+                });
+            case 'HYDRATE_STATE':
+                return action.state;
+            default:
+                return state || estadoInicial;
+        }
+    }
+
+    if (!window.Redux || typeof window.Redux.createStore !== 'function') {
+        console.error('Redux Core não foi carregado. Verifique a conexão com a CDN para iniciar o armazenamento da demonstração.');
+        return;
+    }
+
+    window.nexusStore = window.Redux.createStore(reducer, estadoInicial);
+    window.nexusStore.subscribe(() => {
+        try {
+            localStorage.setItem(STORE_KEY, JSON.stringify(window.nexusStore.getState()));
+        } catch (erro) {
+            console.error('Não foi possível sincronizar os dados da demonstração com o armazenamento local.', erro);
+            window.dispatchEvent(new CustomEvent('nexus:storage-error', { detail: erro }));
+        }
+    });
+
+    window.nexusHashPassword = async function (senha, saltExistente) {
+        if (!window.crypto || !window.crypto.subtle) {
+            throw new Error('Este navegador não oferece armazenamento seguro de credenciais nesta origem. Abra o site pelo Live Server.');
+        }
+        const salt = saltExistente
+            ? Uint8Array.from(atob(saltExistente), (caractere) => caractere.charCodeAt(0))
+            : window.crypto.getRandomValues(new Uint8Array(16));
+        const chave = await window.crypto.subtle.importKey(
+            'raw',
+            new TextEncoder().encode(senha),
+            'PBKDF2',
+            false,
+            ['deriveBits']
+        );
+        const bits = await window.crypto.subtle.deriveBits(
+            { name: 'PBKDF2', salt, iterations: 210000, hash: 'SHA-256' },
+            chave,
+            256
+        );
+        const hash = Array.from(new Uint8Array(bits), (byte) => String.fromCharCode(byte)).join('');
+        const saltBase64 = Array.from(salt, (byte) => String.fromCharCode(byte)).join('');
+        return {
+            algorithm: 'PBKDF2-SHA-256',
+            iterations: 210000,
+            salt: btoa(saltBase64),
+            hash: btoa(hash)
+        };
+    };
+
+    window.nexusVerifyPassword = async function (senha, credencial) {
+        const derivada = await window.nexusHashPassword(senha, credencial.salt);
+        const esperado = atob(credencial.hash);
+        const recebido = atob(derivada.hash);
+        if (esperado.length !== recebido.length) return false;
+        let diferenca = 0;
+        for (let indice = 0; indice < esperado.length; indice++) {
+            diferenca |= esperado.charCodeAt(indice) ^ recebido.charCodeAt(indice);
+        }
+        return diferenca === 0;
+    };
+})();
+
+window.nexusLoadMarketData = async function () {
+    const store = window.nexusStore;
+    if (!store) throw new Error('O estado global não foi iniciado.');
+
+    const estadoAtual = store.getState();
+    const cacheAtual = estadoAtual.indicators || {};
+    const mesesFallback = [0.42, 0.38, 0.26, 0.46, 0.38, 0.24, 0.26, 0.48, 0.56, 0.24, 0.18, 0.33];
+    const fallbackValores = {
+        selic: [10.5, 10.5, 10.5, 11.25, 11.25, 11.25, 12.25, 12.25, 12.25, 13.25, 14.25, 15],
+        cdi: [0.87, 0.83, 0.91, 0.88, 0.93, 0.95, 1.05, 1.01, 1.04, 1.12, 1.14, 1.16],
+        ipca: mesesFallback
+    };
+
+    function gerarFallback(nome) {
+        const agora = new Date();
+        return fallbackValores[nome].map((valor, indice) => {
+            const data = new Date(agora.getFullYear(), agora.getMonth() - (11 - indice), 1);
+            return {
+                data: `${String(data.getDate()).padStart(2, '0')}/${String(data.getMonth() + 1).padStart(2, '0')}/${data.getFullYear()}`,
+                valor: String(valor)
+            };
+        });
+    }
+
+    function lerSerie(registros) {
+        if (!Array.isArray(registros)) throw new Error('A resposta do Banco Central não trouxe uma série válida.');
+        const resultado = registros.map((item) => ({
+            data: String(item.data || ''),
+            valor: Number(String(item.valor || '').replace(',', '.'))
+        })).filter((item) => item.data && Number.isFinite(item.valor));
+        if (!resultado.length) throw new Error('A série do Banco Central veio sem valores utilizáveis.');
+        const dataEmOrdem = (data) => {
+            const [dia, mes, ano] = data.split('/').map(Number);
+            return new Date(ano, mes - 1, dia).getTime();
+        };
+        return resultado.sort((a, b) => dataEmOrdem(a.data) - dataEmOrdem(b.data));
+    }
+
+    function anualizarMensal(registros) {
+        return (registros.slice(-12).reduce((total, item) => total * (1 + item.valor / 100), 1) - 1) * 100;
+    }
+
+    async function carregarSerie(nome, codigo) {
+        const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${codigo}/dados/ultimos/12?formato=json`;
+        try {
+            const resposta = await fetch(url, { cache: 'no-store' });
+            if (!resposta.ok) throw new Error(`Banco Central respondeu ${resposta.status} para a série ${codigo}.`);
+            return { records: lerSerie(await resposta.json()), source: 'api' };
+        } catch (erro) {
+            console.warn(`Série ${nome} indisponível; usando o último cache ou a referência demonstrativa.`, erro);
+            const cache = cacheAtual.rates && cacheAtual.rates[nome];
+            if (cache && Array.isArray(cache.records) && cache.records.length) {
+                try {
+                    return { records: lerSerie(cache.records), source: 'cache' };
+                } catch (erroCache) {
+                    console.warn(`O cache da série ${nome} não é válido; usando a referência demonstrativa.`, erroCache);
+                }
+            }
+            return { records: lerSerie(gerarFallback(nome)), source: 'demo' };
+        }
+    }
+
+    async function carregarMoedas() {
+        try {
+            const resposta = await fetch('https://economia.awesomeapi.com.br/last/USD-BRL,EUR-BRL,BTC-BRL', { cache: 'no-store' });
+            if (!resposta.ok) throw new Error(`AwesomeAPI respondeu ${resposta.status}.`);
+            const dados = await resposta.json();
+            function lerCotacao(codigo) {
+                const cotacao = dados[`${codigo}BRL`];
+                const value = Number(cotacao && cotacao.bid);
+                const change = Number(cotacao && cotacao.pctChange);
+                if (!Number.isFinite(value) || !Number.isFinite(change)) {
+                    throw new Error(`A cotacao ${codigo} veio sem valores utilizaveis.`);
+                }
+                return { value, change, updatedAt: cotacao.create_date || '' };
+            }
+            return {
+                values: {
+                    USD: lerCotacao('USD'),
+                    EUR: lerCotacao('EUR'),
+                    BTC: lerCotacao('BTC')
+                },
+                source: 'api'
+            };
+        } catch (erro) {
+            console.warn('Cotações externas indisponíveis; usando o último cache ou a referência demonstrativa.', erro);
+            const cache = cacheAtual.currencies && cacheAtual.currencies.values;
+            if (cache && ['USD', 'EUR', 'BTC'].every((codigo) => Number.isFinite(Number(cache[codigo] && cache[codigo].value)))) {
+                return { values: cache, source: 'cache' };
+            }
+            return {
+                values: {
+                    USD: { value: 5.55, change: 0, updatedAt: 'Referencia demonstrativa' },
+                    EUR: { value: 6.08, change: 0, updatedAt: 'Referencia demonstrativa' },
+                    BTC: { value: 333588, change: 0, updatedAt: 'Referencia demonstrativa' }
+                },
+                source: 'demo'
+            };
+        }
+    }
+
+    const [selic, cdi, ipca, moedas] = await Promise.all([
+        carregarSerie('selic', 432),
+        carregarSerie('cdi', 4391),
+        carregarSerie('ipca', 433),
+        carregarMoedas()
+    ]);
+    const rates = {
+        selic: {
+            records: selic.records,
+            latest: selic.records[selic.records.length - 1].valor,
+            annual: selic.records[selic.records.length - 1].valor,
+            asOf: selic.records[selic.records.length - 1].data,
+            source: selic.source
+        },
+        cdi: {
+            records: cdi.records,
+            latest: cdi.records[cdi.records.length - 1].valor,
+            annual: anualizarMensal(cdi.records),
+            asOf: cdi.records[cdi.records.length - 1].data,
+            source: cdi.source
+        },
+        ipca: {
+            records: ipca.records,
+            latest: ipca.records[ipca.records.length - 1].valor,
+            annual: anualizarMensal(ipca.records),
+            asOf: ipca.records[ipca.records.length - 1].data,
+            source: ipca.source
+        }
+    };
+    const indicators = {
+        rates,
+        currencies: { values: moedas.values, source: moedas.source },
+        updatedAt: new Date().toISOString()
+    };
+    store.dispatch({ type: 'SET_MARKET_DATA', indicators });
+    return indicators;
+};
+
+(function protegerPaginasInternas() {
+    if (!window.nexusStore) return;
+    const pagina = window.location.pathname.split('/').pop().toLowerCase();
+    const paginasInternas = new Set([
+        'inicio-gerente.html',
+        'geral.html',
+        'clientes.html',
+        'carteiras.html',
+        'movimentacoes.html',
+        'investimentos.html',
+        'relatorios.html',
+        'config-gerente.html'
+    ]);
+    const estado = window.nexusStore.getState();
+    const temCadastro = !!(
+        estado.manager &&
+        estado.manager.name &&
+        estado.manager.email &&
+        estado.manager.credentials &&
+        estado.manager.credentials.hash &&
+        estado.institution &&
+        estado.institution.name
+    );
+    const autenticado = !!(estado.session && estado.session.authenticated);
+
+    if (!temCadastro && (pagina === 'login.html' || paginasInternas.has(pagina))) {
+        window.location.replace('cadastro.html?cadastro=necessario');
+        return;
+    }
+    if (temCadastro && autenticado && (pagina === 'login.html' || pagina === 'cadastro.html')) {
+        window.location.replace('inicio-gerente.html');
+        return;
+    }
+    if (temCadastro && pagina === 'cadastro.html' && !autenticado) {
+        window.location.replace('login.html?cadastro=existente');
+        return;
+    }
+    if (paginasInternas.has(pagina) && !autenticado) {
+        window.location.replace('login.html');
+    }
+})();
+
+(function tornarLogoDaSidebarAtalhoInicial() {
+    const store = window.nexusStore;
+    if (!store || !store.getState) return;
+    const estado = store.getState();
+    if (!estado.session || !estado.session.authenticated) return;
+
+    document.querySelectorAll('.sidebar-logo .logo-badge').forEach((logo) => {
+        const link = document.createElement('a');
+        link.className = 'sidebar-logo-home';
+        link.href = 'inicio-gerente.html';
+        link.setAttribute('aria-label', 'Ir para a tela inicial');
+        link.title = 'Ir para a tela inicial';
+        logo.parentNode.insertBefore(link, logo);
+        link.appendChild(logo);
+    });
+})();
+
 // PREFERÊNCIAS GLOBAIS DE ACESSIBILIDADE
 (function inicializarPreferenciasAcessibilidade() {
     const preferencias = [
         {
             id: 'toggle-borders',
             chave: 'nexusA11yThickBorders',
+            estado: 'thickBorders',
             classe: 'a11y-thick-borders'
         },
         {
             id: 'toggle-contrast',
             chave: 'nexusA11yHighContrast',
+            estado: 'highContrast',
             classe: 'a11y-high-contrast'
         },
         {
             id: 'toggle-animations',
             chave: 'nexusA11yReducedMotion',
+            estado: 'reducedMotion',
             classe: 'a11y-reduced-motion'
         }
     ];
@@ -37,7 +382,10 @@
 
     preferencias.forEach(preferencia => {
         const controle = document.getElementById(preferencia.id);
-        const ativada = lerPreferencia(preferencia.chave);
+        const estadoSalvo = window.nexusStore && window.nexusStore.getState().preferences;
+        const ativada = estadoSalvo
+            ? !!estadoSalvo[preferencia.estado]
+            : lerPreferencia(preferencia.chave);
 
         document.body.classList.toggle(preferencia.classe, ativada);
         if (!controle) return;
@@ -47,6 +395,13 @@
             const novoEstado = controle.checked;
             document.body.classList.toggle(preferencia.classe, novoEstado);
             salvarPreferencia(preferencia.chave, novoEstado);
+            if (window.nexusStore) {
+                window.nexusStore.dispatch({
+                    type: 'SET_PREFERENCE',
+                    name: preferencia.estado,
+                    value: novoEstado
+                });
+            }
         });
     });
 })();
@@ -68,6 +423,177 @@ function toggleSidebar() {
 
 document.addEventListener('DOMContentLoaded', () => {
     const $ = (id) => document.getElementById(id);
+    const store = window.nexusStore;
+
+    function obterIniciais(nome) {
+        return String(nome || '')
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((parte) => parte.charAt(0).toLocaleUpperCase('pt-BR'))
+            .join('') || 'NX';
+    }
+
+    function atualizarIdentidade() {
+        if (!store) return;
+        const estado = store.getState();
+        const gerente = estado.manager;
+        const instituicao = estado.institution;
+        if (!gerente || !instituicao) return;
+
+        const iniciaisGerente = obterIniciais(gerente.name);
+        const iniciaisInstituicao = obterIniciais(instituicao.name);
+        document.querySelectorAll('.user-name').forEach((el) => { el.textContent = gerente.name; });
+        document.querySelectorAll('.user-role').forEach((el) => { el.textContent = gerente.role || 'Gerente'; });
+        document.querySelectorAll('.user-profile-topbar .user-avatar-circle, .novo-assessor-top .user-avatar-circle, .profile-avatar, .mini-logo').forEach((el) => {
+            el.textContent = iniciaisGerente;
+            el.setAttribute('aria-label', `Iniciais de ${gerente.name}`);
+        });
+        document.querySelectorAll('.acc-name, .institution-name').forEach((el) => { el.textContent = instituicao.name; });
+        document.querySelectorAll('.acc-badge, .institution-avatar').forEach((el) => {
+            el.textContent = iniciaisInstituicao;
+            el.setAttribute('aria-label', `Iniciais de ${instituicao.name}`);
+        });
+        const accountTreeInstitution = $('accountTreeInstitution');
+        if (accountTreeInstitution) accountTreeInstitution.textContent = instituicao.name;
+        const accountTreeInitials = $('accountTreeInitials');
+        if (accountTreeInitials) accountTreeInitials.textContent = iniciaisInstituicao;
+
+        const greeting = document.querySelector('.greeting');
+        if (greeting) greeting.textContent = `Olá, ${gerente.name.split(/\s+/)[0]}`;
+        const welcomeTitle = $('welcome-title');
+        if (welcomeTitle) welcomeTitle.textContent = `Olá, ${gerente.name.split(/\s+/)[0]}.`;
+        const welcomeInstitution = $('welcome-institution');
+        if (welcomeInstitution) welcomeInstitution.textContent = instituicao.name;
+        document.querySelectorAll('[data-institution-welcome]').forEach((el) => {
+            el.textContent = instituicao.name;
+        });
+
+        const campos = {
+            'config-gerente-nome': gerente.name,
+            'config-gerente-email': gerente.email,
+            'config-gerente-cargo': gerente.role || 'Gerente',
+            'config-instituicao-nome': instituicao.name
+        };
+        Object.keys(campos).forEach((id) => {
+            const campo = $(id);
+            if (campo && document.activeElement !== campo) campo.value = campos[id];
+        });
+        document.querySelectorAll('[data-institution-description]').forEach((el) => {
+            el.textContent = `Dados da instituição ${instituicao.name} cadastrada nesta demonstração Nexus.`;
+        });
+        document.querySelectorAll('[data-institution-privacy]').forEach((el) => {
+            el.textContent = `As informações são restritas à equipe autorizada da ${instituicao.name}.`;
+        });
+    }
+
+    function mostrarAvisoGlobal(mensagem, tipo) {
+        let aviso = $('authGlobalNotice');
+        if (!aviso) {
+            aviso = document.createElement('p');
+            aviso.id = 'authGlobalNotice';
+            aviso.className = 'auth-global-notice';
+            aviso.setAttribute('role', tipo === 'error' ? 'alert' : 'status');
+            const destino = document.querySelector('.login-form-wrapper') || document.body;
+            destino.insertBefore(aviso, destino.firstChild);
+        }
+        aviso.classList.toggle('is-error', tipo === 'error');
+        aviso.textContent = mensagem;
+    }
+
+    atualizarIdentidade();
+    const welcomeMarketSummary = $('welcome-market-summary');
+    const welcomeMarketCaption = $('welcome-market-caption');
+    if (welcomeMarketSummary && store) {
+        function exibirResumoMercado(indicadores) {
+            if (!indicadores || !indicadores.rates) return;
+            const selic = indicadores.rates.selic.annual;
+            const cdi = indicadores.rates.cdi.annual;
+            welcomeMarketSummary.textContent = `Selic ${selic.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}% · CDI ${cdi.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+            if (welcomeMarketCaption) {
+                const fontes = [indicadores.rates.selic.source, indicadores.rates.cdi.source];
+                welcomeMarketCaption.textContent = fontes.includes('demo')
+                    ? 'Referência demonstrativa: as fontes públicas estão indisponíveis.'
+                    : fontes.includes('cache')
+                        ? 'Últimos dados salvos; algumas fontes estão indisponíveis.'
+                        : 'Taxa básica de juros e referência comum para renda fixa.';
+            }
+        }
+
+        exibirResumoMercado(store.getState().indicators);
+        window.nexusLoadMarketData().then(exibirResumoMercado).catch((erro) => {
+            console.error('Não foi possível carregar o resumo de mercado do menu.', erro);
+            welcomeMarketSummary.textContent = 'Indicadores indisponíveis';
+            if (welcomeMarketCaption) welcomeMarketCaption.textContent = 'Tente novamente mais tarde na área de investimentos.';
+        });
+    }
+    window.addEventListener('nexus:storage-error', () => {
+        mostrarAvisoGlobal('O navegador bloqueou o salvamento local. Verifique as permissões de armazenamento antes de continuar.', 'error');
+    });
+    document.querySelectorAll('[data-logout], #btnLogout').forEach((botao) => {
+        const sair = (evento) => {
+            evento.preventDefault();
+            if (store) store.dispatch({ type: 'LOGOUT' });
+            window.location.href = 'login.html';
+        };
+        botao.addEventListener('click', sair);
+        botao.addEventListener('keydown', (evento) => {
+            if (evento.key === 'Enter' || evento.key === ' ') sair(evento);
+        });
+    });
+
+    const btnSalvarConfiguracoes = $('btnSalvarConfiguracoes');
+    if (btnSalvarConfiguracoes) {
+        btnSalvarConfiguracoes.addEventListener('click', async () => {
+            const nome = $('config-gerente-nome');
+            const email = $('config-gerente-email');
+            const cargo = $('config-gerente-cargo');
+            const instituicao = $('config-instituicao-nome');
+            const senha = $('config-gerente-senha');
+            if (!store || !nome || !email || !instituicao) return;
+            if (nome.value.trim().length < 2 || !emailValido(email.value.trim()) || instituicao.value.trim().length < 2) {
+                mostrarAvisoGlobal('Confira o nome, o e-mail e o nome da instituição antes de salvar.', 'error');
+                return;
+            }
+
+            btnSalvarConfiguracoes.disabled = true;
+            try {
+                const gerenteAtual = store.getState().manager;
+                const manager = {
+                    name: nome.value.trim(),
+                    email: email.value.trim().toLocaleLowerCase('pt-BR'),
+                    role: cargo ? cargo.value.trim() : 'Gerente'
+                };
+                if (senha && senha.value) {
+                    if (senha.value.length < 8) throw new Error('A nova senha precisa ter pelo menos 8 caracteres.');
+                    manager.credentials = await window.nexusHashPassword(senha.value);
+                    senha.value = '';
+                } else if (gerenteAtual && gerenteAtual.credentials) {
+                    manager.credentials = gerenteAtual.credentials;
+                }
+                store.dispatch({
+                    type: 'UPDATE_ACCOUNT',
+                    manager,
+                    institution: { name: instituicao.value.trim() }
+                });
+                atualizarIdentidade();
+                mostrarAvisoGlobal('Dados do gerente e da instituição salvos neste navegador.', 'info');
+            } catch (erroConfiguracoes) {
+                console.error('Não foi possível salvar as configurações da conta.', erroConfiguracoes);
+                mostrarAvisoGlobal(erroConfiguracoes.message || 'Não foi possível salvar as alterações.', 'error');
+            } finally {
+                btnSalvarConfiguracoes.disabled = false;
+            }
+        });
+    }
+
+    const parametrosAuth = new URLSearchParams(window.location.search);
+    if (parametrosAuth.get('cadastro') === 'necessario') {
+        mostrarAvisoGlobal('Para acessar o painel, crie primeiro o cadastro da instituição e do gerente neste navegador.', 'info');
+    } else if (parametrosAuth.get('cadastro') === 'existente') {
+        mostrarAvisoGlobal('Já existe um cadastro neste navegador. Entre com o e-mail e a senha cadastrados.', 'info');
+    }
 
     // =========================================================
     // 0. UTILITÁRIOS DE EXPORTAÇÃO (usados por todas as páginas)
@@ -232,16 +758,47 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Redirecionamento com duplo clique no formulário de login
+    // Login local para a demonstracao.
     const formLogin = $('formLogin');
     if (formLogin) {
-        formLogin.addEventListener('submit', (e) => {
+        formLogin.addEventListener('submit', async (e) => {
             e.preventDefault();
-        });
+            const email = $('email').value.trim().toLocaleLowerCase('pt-BR');
+            const senha = $('senha').value;
+            const erro = $('loginErro');
+            const botao = $('btnEntrar');
+            const gerente = store && store.getState().manager;
 
-        formLogin.addEventListener('dblclick', (e) => {
-            e.preventDefault();
-            window.location.href = 'geral.html';
+            if (erro) {
+                erro.hidden = true;
+                erro.textContent = '';
+            }
+            if (botao) botao.disabled = true;
+
+            try {
+                const valido = gerente &&
+                    gerente.credentials &&
+                    gerente.email.toLocaleLowerCase('pt-BR') === email &&
+                    await window.nexusVerifyPassword(senha, gerente.credentials);
+                if (!valido) {
+                    if (erro) {
+                        erro.textContent = 'E-mail ou senha incorretos. Confira os dados cadastrados e tente novamente.';
+                        erro.hidden = false;
+                    }
+                    return;
+                }
+
+                store.dispatch({ type: 'LOGIN' });
+                window.location.href = 'inicio-gerente.html';
+            } catch (erroLogin) {
+                console.error('Não foi possível validar o acesso local.', erroLogin);
+                if (erro) {
+                    erro.textContent = erroLogin.message || 'Não foi possível validar o acesso neste navegador.';
+                    erro.hidden = false;
+                }
+            } finally {
+                if (botao) botao.disabled = false;
+            }
         });
     }
 
@@ -625,15 +1182,330 @@ document.addEventListener('DOMContentLoaded', () => {
                 telas.forEach((t) => t.classList.toggle('active', t.id === alvo));
                 if (titulo && nomes[alvo]) titulo.textContent = nomes[alvo];
                 window.scrollTo({ top: 0 });
+                requestAnimationFrame(() => {
+                    if (window.Chart && window.Chart.getChart) {
+                        document.querySelectorAll('canvas').forEach((canvas) => {
+                            const chart = window.Chart.getChart(canvas);
+                            if (chart) chart.resize();
+                        });
+                    }
+                });
             });
         });
 
-        const logout = $('btnLogout');
-        if (logout) {
-            logout.addEventListener('click', () => {
-                window.location.href = 'index.html';
+        document.querySelectorAll('[data-tree-toggle]').forEach((botao) => {
+            botao.addEventListener('click', () => {
+                const item = botao.closest('[role="treeitem"]');
+                const grupo = item && Array.from(item.children).find((filho) => filho.tagName === 'UL');
+                if (!grupo) return;
+                const expandido = botao.getAttribute('aria-expanded') === 'true';
+                botao.setAttribute('aria-expanded', String(!expandido));
+                botao.setAttribute('aria-label', `${expandido ? 'Expandir' : 'Recolher'} ${item.querySelector('.account-tree-node-copy strong').textContent}`);
+                botao.textContent = expandido ? '+' : '−';
+                item.setAttribute('aria-expanded', String(!expandido));
+                grupo.hidden = expandido;
             });
+        });
+
+        const clientViewport = $('clientViewport');
+        const clientTableBody = $('virtualClientTableBody');
+        if (clientViewport && clientTableBody) {
+            const perfis = ['Conservador', 'Moderado', 'Arrojado'];
+            const statuses = ['Ativo', 'Ativo', 'Ativo', 'Em análise', 'Inativo'];
+            const demonstracao = [{
+                id: 1,
+                name: 'Ana Luiza Martins',
+                email: 'ana.martins@example.invalid',
+                phone: '(11) 90000-0001',
+                cpf: '***.482.***-09',
+                city: 'São Paulo',
+                wealth: 1240000,
+                profile: 'Arrojado',
+                status: 'Ativo',
+                account: 'Principal · 1001-4',
+                yield: 8.76,
+                relationship: 2
+            }];
+            for (let indice = 2; indice <= 1200; indice++) {
+                demonstracao.push({
+                    id: indice,
+                    name: `Cliente demonstrativo ${String(indice).padStart(4, '0')}`,
+                    email: `cliente${String(indice).padStart(4, '0')}@example.invalid`,
+                    phone: 'Não informado',
+                    cpf: '***.***.***-**',
+                    city: 'Não informada',
+                    wealth: 50000 + ((indice * 7919) % 950000),
+                    profile: perfis[indice % perfis.length],
+                    status: statuses[indice % statuses.length],
+                    account: `Subconta · ${String(1000 + indice).slice(-4)}-${indice % 10}`,
+                    yield: ((indice * 37) % 2200) / 100 - 8,
+                    relationship: indice % 9
+                });
+            }
+            const clientSearch = $('clientSearch');
+            const resultCount = $('clientCount');
+            const emptySearch = $('clientSearchEmpty');
+            const rowHeight = 62;
+            let filteredClients = demonstracao;
+
+            function moedaCliente(valor) {
+                return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+            }
+
+            function renderVirtualClients() {
+                const primeiro = Math.max(0, Math.floor(clientViewport.scrollTop / rowHeight) - 5);
+                const quantidade = Math.ceil(clientViewport.clientHeight / rowHeight) + 10;
+                const ultimo = Math.min(filteredClients.length, primeiro + quantidade);
+                const antes = primeiro * rowHeight;
+                const depois = Math.max(0, (filteredClients.length - ultimo) * rowHeight);
+                const spacer = (altura) => altura
+                    ? `<tr class="virtual-spacer" aria-hidden="true"><td colspan="6" style="height:${altura}px"></td></tr>`
+                    : '';
+                const linhas = filteredClients.slice(primeiro, ultimo).map((cliente) => {
+                    const initials = cliente.name.split(/\s+/).slice(0, 2).map((parte) => parte[0]).join('').toLocaleUpperCase('pt-BR');
+                    const statusClass = cliente.status === 'Ativo' ? 'ativo' : cliente.status === 'Em análise' ? 'analise' : 'inativo';
+                    return `<tr>
+                        <td><div class="virtual-client-name"><span class="user-avatar-circle">${initials}</span><div><strong>${cliente.name}</strong><small>${cliente.email}</small></div></div></td>
+                        <td><span class="status-badge ${statusClass}">${cliente.status}</span></td>
+                        <td>${moedaCliente(cliente.wealth)}</td>
+                        <td>${cliente.profile}</td>
+                        <td>${cliente.account}</td>
+                        <td><button type="button" class="virtual-client-open" data-client-open="${cliente.id}">Ver</button></td>
+                    </tr>`;
+                }).join('');
+                clientTableBody.innerHTML = `${spacer(antes)}${linhas}${spacer(depois)}`;
+                if (resultCount) resultCount.textContent = filteredClients.length === demonstracao.length
+                    ? demonstracao.length.toLocaleString('pt-BR')
+                    : `${filteredClients.length.toLocaleString('pt-BR')} de ${demonstracao.length.toLocaleString('pt-BR')}`;
+                if (emptySearch) emptySearch.hidden = filteredClients.length > 0;
+            }
+
+            clientViewport.addEventListener('scroll', renderVirtualClients, { passive: true });
+            clientSearch.addEventListener('input', () => {
+                const termo = clientSearch.value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+                filteredClients = demonstracao.filter((cliente) =>
+                    `${cliente.name} ${cliente.account}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(termo)
+                );
+                clientViewport.scrollTop = 0;
+                renderVirtualClients();
+            });
+            clientTableBody.addEventListener('click', (evento) => {
+                const botao = evento.target.closest('[data-client-open]');
+                if (!botao) return;
+                const cliente = demonstracao.find((item) => item.id === Number(botao.dataset.clientOpen));
+                if (!cliente) return;
+                $('clientDetailName').textContent = cliente.name;
+                $('clientDetailWealth').textContent = moedaCliente(cliente.wealth);
+                $('clientDetailYield').textContent = `${cliente.yield >= 0 ? '+' : ''}${cliente.yield.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+                $('clientDetailYield').classList.remove('rent-negative', 'rent-positive');
+                $('clientDetailYield').classList.add(cliente.yield >= 0 ? 'rent-positive' : 'rent-negative');
+                $('clientDetailEmail').textContent = cliente.email;
+                $('clientDetailPhone').textContent = cliente.phone;
+                $('clientDetailCpf').textContent = cliente.cpf;
+                $('clientDetailCity').textContent = cliente.city;
+                $('clientDetailProfileText').textContent = cliente.profile;
+                $('clientDetailProfile').textContent = `${cliente.account} · carteira demonstrativa`;
+                $('clientDetailRelationship').textContent = `${cliente.relationship} anos`;
+                $('clientDetailStatus').textContent = cliente.status;
+                $('clientDetailStatus').className = `status-badge ${cliente.status === 'Ativo' ? 'ativo' : cliente.status === 'Em análise' ? 'analise' : 'inativo'}`;
+                $('breadcrumb-title').textContent = 'Detalhes do cliente';
+                telas.forEach((tela) => tela.classList.toggle('active', tela.id === 'screen-detalhes'));
+                window.scrollTo({ top: 0 });
+            });
+            renderVirtualClients();
+            const clientListDisclosure = document.querySelector('.client-list-disclosure');
+            if (clientListDisclosure) {
+                clientListDisclosure.addEventListener('toggle', () => {
+                    if (clientListDisclosure.open) requestAnimationFrame(renderVirtualClients);
+                });
+            }
         }
+    }
+
+    const candleGroup = $('portfolioCandles');
+    if (candleGroup) {
+        const candles = [
+            [108, 116, 102, 112], [112, 121, 109, 118], [118, 124, 111, 114],
+            [114, 120, 106, 109], [109, 117, 103, 115], [115, 127, 112, 124],
+            [124, 130, 116, 119], [119, 125, 111, 114], [114, 123, 108, 121],
+            [121, 134, 118, 130], [130, 137, 122, 126], [126, 133, 119, 131]
+        ];
+        const minimum = 100;
+        const maximum = 140;
+        const y = (valor) => 190 - ((valor - minimum) / (maximum - minimum)) * 150;
+        const svgNamespace = 'http://www.w3.org/2000/svg';
+        candles.forEach((valores, indice) => {
+            const [abertura, maxima, minima, fechamento] = valores;
+            const x = 48 + indice * 39;
+            const subiu = fechamento >= abertura;
+            const classe = subiu ? 'portfolio-candle-up' : 'portfolio-candle-down';
+            const wick = document.createElementNS(svgNamespace, 'line');
+            wick.setAttribute('x1', String(x + 6));
+            wick.setAttribute('x2', String(x + 6));
+            wick.setAttribute('y1', String(y(maxima)));
+            wick.setAttribute('y2', String(y(minima)));
+            wick.setAttribute('class', `portfolio-candle-wick ${classe}`);
+            const body = document.createElementNS(svgNamespace, 'rect');
+            body.setAttribute('x', String(x));
+            body.setAttribute('y', String(y(Math.max(abertura, fechamento))));
+            body.setAttribute('width', '12');
+            body.setAttribute('height', String(Math.max(3, Math.abs(y(abertura) - y(fechamento)))));
+            body.setAttribute('class', classe);
+            const title = document.createElementNS(svgNamespace, 'title');
+            title.textContent = `Período ${indice + 1}: abertura ${abertura}, máxima ${maxima}, mínima ${minima}, fechamento ${fechamento}`;
+            body.appendChild(title);
+            candleGroup.append(wick, body);
+        });
+    }
+
+    const profitRange = $('profitChartRange');
+    const profitChartBars = $('profitChartBars');
+    if (profitRange && profitChartBars) {
+        const monthlyResults = [
+            { month: 'Out', height: 44 },
+            { month: 'Nov', height: 39 },
+            { month: 'Dez', height: 47 },
+            { month: 'Jan', height: 42 },
+            { month: 'Fev', height: 54 },
+            { month: 'Mar', height: 35 },
+            { month: 'Abr', height: 45 },
+            { month: 'Mai', height: 38 },
+            { month: 'Jun', height: 58 },
+            { month: 'Jul', height: 52 },
+            { month: 'Ago', height: 65 },
+            { month: 'Set', height: 85, valueLabel: 'R$ 96k' }
+        ];
+
+        function renderProfitChart() {
+            const quantidade = Number(profitRange.value);
+            const registros = monthlyResults.slice(-quantidade);
+            profitChartBars.innerHTML = registros.map((registro, indice) => `
+                <div class="bar-col">
+                    <div class="bar${indice === registros.length - 1 ? ' highlight' : ''}" style="height:${registro.height}%">
+                        ${registro.valueLabel ? `<span class="bar-tooltip">${registro.valueLabel}</span>` : ''}
+                        <span>${registro.month}</span>
+                    </div>
+                </div>
+            `).join('');
+            profitChartBars.setAttribute(
+                'aria-label',
+                `Resultado mensal demonstrativo dos últimos ${quantidade} meses. Setembro: R$ 96 mil.`
+            );
+        }
+
+        profitRange.addEventListener('change', renderProfitChart);
+        renderProfitChart();
+    }
+
+    const allocationDonut = $('allocationDonut');
+    const allocationCenterPercent = $('allocationCenterPercent');
+    const allocationCenterLabel = $('allocationCenterLabel');
+    const allocationCategories = Array.from(document.querySelectorAll('[data-allocation-category]'));
+    if (allocationDonut && allocationCenterPercent && allocationCenterLabel && allocationCategories.length) {
+        const allocationColors = ['var(--primary-pink)', 'var(--pink-deep)', 'var(--purple-chart)', 'var(--chart-lilac)'];
+        const allocationMutedColors = ['var(--purple-medium)', 'var(--lilac-soft)', 'var(--brand-purple-raised)', 'var(--text-muted-on-dark)'];
+        const allocationPercents = allocationCategories.map((item) => Number(item.dataset.percent));
+        let selectedAllocation = null;
+        let previewAllocation = null;
+
+        function renderAllocation() {
+            const active = previewAllocation || selectedAllocation;
+            allocationCategories.forEach((item) => {
+                item.setAttribute('aria-pressed', String(item === selectedAllocation));
+            });
+            allocationDonut.classList.toggle('is-interacting', Boolean(active));
+
+            if (!active) {
+                allocationCenterPercent.textContent = '100%';
+                allocationCenterLabel.textContent = 'alocado';
+                allocationDonut.setAttribute('aria-label', 'Renda fixa 48%, Fundos 26%, Ações 18%, Caixa 8%');
+                allocationDonut.style.removeProperty('background');
+                allocationDonut.style.removeProperty('--allocation-rotation');
+                allocationDonut.style.removeProperty('--allocation-counter-rotation');
+                return;
+            }
+
+            const percent = Number(active.dataset.percent);
+            const activeIndex = allocationCategories.indexOf(active);
+            const percentualAntes = allocationPercents.slice(0, activeIndex).reduce((total, item) => total + item, 0);
+            const rotation = -((percentualAntes + percent / 2) * 3.6);
+            allocationDonut.style.setProperty('--allocation-rotation', `${rotation}deg`);
+            allocationDonut.style.setProperty('--allocation-counter-rotation', `${-rotation}deg`);
+            allocationCenterPercent.textContent = `${percent}%`;
+            allocationCenterLabel.textContent = active.dataset.label;
+            allocationDonut.setAttribute('aria-label', `${active.dataset.label}: ${percent}% da carteira`);
+
+            let acumulado = 0;
+            const stops = allocationCategories.map((item, index) => {
+                const inicio = acumulado;
+                acumulado += allocationPercents[index];
+                const cor = item === active ? allocationColors[index] : allocationMutedColors[index];
+                return `${cor} ${inicio}% ${acumulado}%`;
+            });
+            allocationDonut.style.background = `conic-gradient(${stops.join(', ')})`;
+        }
+
+        allocationCategories.forEach((item) => {
+            item.addEventListener('pointerenter', () => {
+                previewAllocation = item;
+                renderAllocation();
+            });
+            item.addEventListener('pointerleave', () => {
+                previewAllocation = null;
+                renderAllocation();
+            });
+            item.addEventListener('focus', () => {
+                previewAllocation = item;
+                renderAllocation();
+            });
+            item.addEventListener('blur', () => {
+                previewAllocation = null;
+                renderAllocation();
+            });
+            item.addEventListener('click', () => {
+                selectedAllocation = selectedAllocation === item ? null : item;
+                previewAllocation = null;
+                renderAllocation();
+            });
+        });
+        renderAllocation();
+    }
+
+    const distributionCategories = $('distributionCategories');
+    const distributionSelection = $('distributionSelection');
+    if (distributionCategories && distributionSelection) {
+        const categories = Array.from(distributionCategories.querySelectorAll('[data-dist-category]'));
+        const formatoMoedaDistribuicao = new Intl.NumberFormat('pt-BR', {
+            style: 'currency',
+            currency: 'BRL',
+            maximumFractionDigits: 0
+        });
+        let selectedCategory = null;
+
+        function mostrarDistribuicao(categoria) {
+            if (!categoria) {
+                distributionSelection.textContent = 'Total acompanhado: R$ 4.280.000 (100%).';
+                return;
+            }
+            const valor = Number(categoria.dataset.value);
+            const percentual = Number(categoria.dataset.percent);
+            if (!Number.isFinite(valor) || !Number.isFinite(percentual)) return;
+            distributionSelection.textContent = `${categoria.dataset.label}: ${percentual}% do total, aproximadamente ${formatoMoedaDistribuicao.format(valor)}.`;
+        }
+
+        categories.forEach((categoria) => {
+            categoria.addEventListener('pointerenter', () => mostrarDistribuicao(categoria));
+            categoria.addEventListener('pointerleave', () => mostrarDistribuicao(selectedCategory));
+            categoria.addEventListener('focus', () => mostrarDistribuicao(categoria));
+            categoria.addEventListener('blur', () => mostrarDistribuicao(selectedCategory));
+            categoria.addEventListener('click', () => {
+                selectedCategory = selectedCategory === categoria ? null : categoria;
+                categories.forEach((item) => {
+                    item.setAttribute('aria-pressed', String(item === selectedCategory));
+                });
+                mostrarDistribuicao(selectedCategory);
+            });
+        });
     }
 
     // =========================================================
@@ -756,11 +1628,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const formCadastro = $('formCadastro');
     if (formCadastro) {
-        formCadastro.addEventListener('submit', (e) => {
+        formCadastro.addEventListener('submit', async (e) => {
             e.preventDefault();
             let valido = true;
 
             const nome = $('nome').value.trim();
+            const nomeInstituicao = $('instituicao').value.trim();
+            const cargo = $('cargo').value;
             const email = $('email').value.trim();
             const cpf = $('cpf').value;
             const celular = $('celular').value.replace(/\D/g, '');
@@ -769,6 +1643,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (nome.split(/\s+/).length < 2) {
                 mostrarErroAuth('nome', 'Informe seu nome completo.');
+                valido = false;
+            }
+            if (nomeInstituicao.length < 2) {
+                mostrarErroAuth('instituicao', 'Informe o nome da instituição.');
                 valido = false;
             }
             if (!emailValido(email)) {
@@ -804,10 +1682,34 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            $('nomeBoasVindas').textContent = nome.split(/\s+/)[0];
-            $('emailBoasVindas').textContent = email;
-            $('cadastroConteudo').style.display = 'none';
-            $('cadastroSucesso').classList.add('visible');
+            if (!store || !window.nexusHashPassword) {
+                mostrarAvisoGlobal('O armazenamento global não foi iniciado. Recarregue a página e confira a conexão com as dependências.', 'error');
+                return;
+            }
+            if (store.getState().manager) {
+                mostrarAvisoGlobal('Ja existe um gerente cadastrado neste navegador. Entre com essa conta.', 'error');
+                return;
+            }
+
+            const botaoCadastro = formCadastro.querySelector('[type="submit"]');
+            if (botaoCadastro) botaoCadastro.disabled = true;
+            try {
+                const credentials = await window.nexusHashPassword(valorSenha);
+                store.dispatch({
+                    type: 'REGISTER_ACCOUNT',
+                    manager: { name: nome, email: email.toLocaleLowerCase('pt-BR'), role: cargo, credentials },
+                    institution: { name: nomeInstituicao }
+                });
+                $('nomeBoasVindas').textContent = nome.split(/\s+/)[0];
+                $('instituicaoBoasVindas').textContent = nomeInstituicao;
+                $('emailBoasVindas').textContent = email;
+                $('cadastroConteudo').style.display = 'none';
+                $('cadastroSucesso').classList.add('visible');
+            } catch (erroCadastro) {
+                console.error('Não foi possível concluir o cadastro local.', erroCadastro);
+                mostrarAvisoGlobal(erroCadastro.message || 'Não foi possível salvar o cadastro neste navegador.', 'error');
+                if (botaoCadastro) botaoCadastro.disabled = false;
+            }
         });
 
         $('termos').addEventListener('change', () => {
@@ -1038,7 +1940,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const movimentacoes = [
-            { ativo: 'Tesouro IPCA+ 2035', categoria: 'Renda fixa · Tesouro Direto', data: '2026-09-30', tipo: 'compra', valor: 25000, icone: 'bank', cor: 't-mint', cliente: 'Marina Coots', responsavel: 'Marina Coots' },
+            { ativo: 'Tesouro IPCA+ 2035', categoria: 'Renda fixa · Tesouro Direto', data: '2026-09-30', tipo: 'compra', valor: 25000, icone: 'bank', cor: 't-mint', cliente: 'Ana Luiza Martins' },
             { ativo: 'PETR4', categoria: 'Ações · Petrobras PN', data: '2026-09-29', tipo: 'venda', valor: 7700, icone: 'stock', cor: 't-pink' },
             { ativo: 'CDB Banco Prisma', categoria: 'Renda fixa · 112% do CDI', data: '2026-09-28', tipo: 'rolagem', valor: 40000, icone: 'cdb', cor: 't-lilac' },
             { ativo: 'Fundo Aurora Macro', categoria: 'Fundos · Multimercado', data: '2026-09-25', tipo: 'compra', valor: 15000, icone: 'layers', cor: 't-mint' },
@@ -1139,7 +2041,8 @@ document.addEventListener('DOMContentLoaded', () => {
             $('ultimaCategoria').textContent = m.categoria;
             $('ultimaValor').textContent = moeda(m.valor);
             $('ultimaCliente').textContent = m.cliente;
-            $('ultimaResponsavel').textContent = m.responsavel;
+            const gerenteAtual = store && store.getState().manager;
+            $('ultimaResponsavel').textContent = gerenteAtual ? gerenteAtual.name : 'Gerente da instituição';
             $('ultimaTipoWrap').classList.add(m.tipo);
             usarIcone($('ultimaTipoIcone'), tipos[m.tipo].icone);
             $('ultimaTipo').textContent = tipos[m.tipo].rotulo;
@@ -1257,6 +2160,178 @@ document.addEventListener('DOMContentLoaded', () => {
             return `${sinal}${abs}%`;
         }
 
+        const formatarMoeda = (valor) => Number(valor || 0).toLocaleString('pt-BR', {
+            style: 'currency',
+            currency: 'BRL',
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+        const formatarPercentual = (valor) => `${Number(valor || 0).toLocaleString('pt-BR', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        })}%`;
+        const chartTheme = getComputedStyle(document.documentElement);
+        const chartPalette = {
+            dark: chartTheme.getPropertyValue('--brand-purple').trim(),
+            pink: chartTheme.getPropertyValue('--primary-pink').trim(),
+            deepPink: chartTheme.getPropertyValue('--pink-deep').trim(),
+            purple: chartTheme.getPropertyValue('--purple-chart').trim(),
+            lilac: chartTheme.getPropertyValue('--chart-lilac').trim(),
+            text: chartTheme.getPropertyValue('--purple-medium').trim(),
+            grid: chartTheme.getPropertyValue('--chart-grid').trim(),
+            white: chartTheme.getPropertyValue('--color-white').trim()
+        };
+        let marketData = store ? store.getState().indicators : null;
+        let projectionChart = null;
+        let rateHistoryChart = null;
+        let loanChart = null;
+        let ultimaSimulacao = null;
+
+        function desenharGrafico(chart, canvas, config) {
+            if (!canvas || !window.Chart) {
+                if (canvas) console.error('Chart.js nao foi carregado; os graficos de mercado e simulacao nao estao disponiveis.');
+                return chart;
+            }
+            if (chart) {
+                chart.data = config.data;
+                chart.update('none');
+                return chart;
+            }
+            return new window.Chart(canvas, config);
+        }
+
+        function desenharHistoricoTaxas(dados) {
+            const canvas = $('rateHistoryChart');
+            if (!canvas || !dados || !dados.rates) return;
+            const registros = dados.rates;
+            const seriesDatas = {
+                selic: registros.selic.records.slice(-12),
+                cdi: registros.cdi.records.slice(-12),
+                ipca: registros.ipca.records.slice(-12)
+            };
+            const parseDataSerie = (data) => {
+                const [dia, mes, ano] = data.split('/').map(Number);
+                return new Date(ano, mes - 1, dia).getTime();
+            };
+            const labels = Array.from(new Set(Object.values(seriesDatas).flat().map((item) => item.data)))
+                .sort((a, b) => parseDataSerie(a) - parseDataSerie(b));
+            const series = [
+                { label: 'Selic (% ao ano)', key: 'selic', color: chartPalette.pink, axis: 'y' },
+                { label: 'CDI (variação mensal)', key: 'cdi', color: chartPalette.deepPink, axis: 'y1' },
+                { label: 'IPCA (inflação mensal)', key: 'ipca', color: chartPalette.purple, axis: 'y1' }
+            ];
+            rateHistoryChart = desenharGrafico(rateHistoryChart, canvas, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: series.map((serie) => ({
+                        label: serie.label,
+                        data: labels.map((label) => {
+                            const registro = seriesDatas[serie.key].find((item) => item.data === label);
+                            return registro ? registro.valor : null;
+                        }),
+                        borderColor: serie.color,
+                        backgroundColor: serie.color,
+                        borderWidth: 2,
+                        pointRadius: 2,
+                        pointBackgroundColor: serie.color,
+                        pointBorderColor: chartPalette.white,
+                        pointHoverRadius: 5,
+                        pointHoverBackgroundColor: serie.color,
+                        pointHoverBorderColor: chartPalette.white,
+                        hoverBorderColor: serie.color,
+                        tension: 0.25,
+                        yAxisID: serie.axis,
+                        spanGaps: false
+                    }))
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: chartPalette.text } },
+                        tooltip: {
+                            backgroundColor: chartPalette.dark,
+                            titleColor: chartPalette.white,
+                            bodyColor: chartPalette.white,
+                            borderColor: chartPalette.pink,
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        y: {
+                            title: { display: true, text: 'Selic anual (%)', color: chartPalette.text },
+                            position: 'left',
+                            ticks: { color: chartPalette.text },
+                            grid: { color: chartPalette.grid }
+                        },
+                        y1: {
+                            title: { display: true, text: 'Variação mensal (%)', color: chartPalette.text },
+                            position: 'right',
+                            ticks: { color: chartPalette.text },
+                            grid: { drawOnChartArea: false, color: chartPalette.grid }
+                        },
+                        x: { ticks: { maxTicksLimit: 6, color: chartPalette.text }, grid: { color: chartPalette.grid } }
+                    }
+                }
+            });
+        }
+
+        function mostrarIndicadores(dados) {
+            if (!dados || !dados.rates || !dados.currencies) return;
+            $('market-selic').textContent = `${formatarPercentual(dados.rates.selic.annual)} a.a.`;
+            $('market-cdi').textContent = `${formatarPercentual(dados.rates.cdi.annual)} a.a.`;
+            $('market-ipca').textContent = `${formatarPercentual(dados.rates.ipca.annual)} em 12 meses`;
+            $('market-usd').textContent = formatarMoeda(dados.currencies.values.USD.value);
+            $('market-eur').textContent = formatarMoeda(dados.currencies.values.EUR.value);
+            $('market-btc').textContent = formatarMoeda(dados.currencies.values.BTC.value);
+            const fontes = [
+                dados.rates.selic.source, dados.rates.cdi.source, dados.rates.ipca.source,
+                dados.currencies.source
+            ];
+            const nota = $('market-source-note');
+            if (nota) {
+                nota.textContent = fontes.includes('demo')
+                    ? 'Uma ou mais fontes estão indisponíveis; valores demonstrativos serão usados até a próxima atualização.'
+                    : fontes.includes('cache')
+                        ? 'Uma ou mais fontes estão indisponíveis; exibindo os últimos valores salvos neste navegador.'
+                        : `Fontes públicas atualizadas em ${new Date(dados.updatedAt).toLocaleString('pt-BR')}.`;
+            }
+            const taxaEmprestimo = $('loanRate');
+            const fonteTaxaEmprestimo = $('loanRateSource');
+            if (taxaEmprestimo && !taxaEmprestimoEditada) {
+                const referencia = Math.min(30, Math.max(0, Math.round((dados.rates.selic.annual + 8) * 4) / 4));
+                taxaEmprestimo.value = String(referencia);
+                if (fonteTaxaEmprestimo) {
+                    fonteTaxaEmprestimo.textContent = `Referência ilustrativa: Selic atual + 8 p.p. de spread; a taxa real depende da análise de crédito.`;
+                }
+            }
+            desenharHistoricoTaxas(dados);
+            if (typeof atualizarRendimento === 'function') atualizarRendimento();
+            if (typeof atualizarEmprestimo === 'function') atualizarEmprestimo();
+        }
+
+        async function atualizarIndicadores() {
+            const botaoAtualizar = $('btnAtualizarMercado');
+            if (botaoAtualizar) botaoAtualizar.disabled = true;
+            try {
+                marketData = await window.nexusLoadMarketData();
+                mostrarIndicadores(marketData);
+            } catch (erroMercado) {
+                console.error('Não foi possível carregar os indicadores públicos.', erroMercado);
+                const nota = $('market-source-note');
+                if (nota) nota.textContent = 'Não foi possível carregar os indicadores. Tente novamente mais tarde.';
+            } finally {
+                if (botaoAtualizar) botaoAtualizar.disabled = false;
+            }
+        }
+
+        if ($('btnAtualizarMercado')) {
+            $('btnAtualizarMercado').addEventListener('click', atualizarIndicadores);
+            atualizarIndicadores();
+        }
+
         function filtrarAtivos() {
             const termo = norm(buscaInput.value.trim());
             const liq = liquidezSelect.value;
@@ -1360,50 +2435,251 @@ document.addEventListener('DOMContentLoaded', () => {
         const inputAporte = $('calcAporte');
         const inputTaxa = $('calcTaxa');
         const inputPrazo = $('calcPrazo');
+        const inputTipoTaxa = $('calcTipoTaxa');
+
+        function taxaAnualSimulacao() {
+            const taxas = marketData && marketData.rates ? marketData.rates : null;
+            const percentual = Math.max(0, parseMoedaBR(inputTaxa.value));
+            if (inputTipoTaxa.value === 'cdi') return (taxas ? taxas.cdi.annual : 12) * percentual / 100;
+            if (inputTipoTaxa.value === 'selic') return (taxas ? taxas.selic.annual : 12) * percentual / 100;
+            if (inputTipoTaxa.value === 'ipca') {
+                const ipca = taxas ? taxas.ipca.annual : 4.5;
+                return ((1 + ipca / 100) * (1 + percentual / 100) - 1) * 100;
+            }
+            return percentual;
+        }
 
         function atualizarRendimento() {
             const capital = Math.max(0, parseMoedaBR(inputCap.value));
             const aporte = Math.max(0, parseMoedaBR(inputAporte.value));
-            const taxaAnual = Math.max(0, parseMoedaBR(inputTaxa.value)) / 100;
-            const qtd = Math.max(0, parseInt(inputPrazo.value, 10) || 0);
-            const meses = unidadePrazo === 'anos' ? qtd * 12 : qtd;
-
-            const taxaMensal = Math.pow(1 + taxaAnual, 1 / 12) - 1;
+            const quantidade = Math.max(1, Math.min(600, parseInt(inputPrazo.value, 10) || 1));
+            const meses = unidadePrazo === 'anos' ? quantidade * 12 : quantidade;
+            const taxaAnual = taxaAnualSimulacao();
+            const taxaMensal = Math.pow(1 + taxaAnual / 100, 1 / 12) - 1;
             let montante = capital;
-            for (let m = 0; m < meses; m++) {
+            let totalInvestido = capital;
+            const labels = ['Hoje'];
+            const aplicados = [capital];
+            const patrimonio = [capital];
+
+            for (let mes = 1; mes <= meses; mes++) {
                 montante = montante * (1 + taxaMensal) + aporte;
+                totalInvestido += aporte;
+                labels.push(`${mes}m`);
+                aplicados.push(totalInvestido);
+                patrimonio.push(montante);
             }
 
-            const totalInvestido = capital + aporte * meses;
             const juros = Math.max(0, montante - totalInvestido);
-
+            const nomesTaxas = { cdi: 'CDI', ipca: 'IPCA + adicional', selic: 'Selic', fixa: 'taxa fixa' };
             $('resAcumulado').textContent = formatarBRL(montante);
-            $('resResumo').textContent = juros > 0
-                ? `Prazo de ${meses} meses · +${formatarBRL(juros)} em rendimentos`
-                : `Prazo de ${meses} meses · sem rendimentos no período`;
+            $('resResumo').textContent = `${meses} meses · ${nomesTaxas[inputTipoTaxa.value]} estimado em ${formatarPercentual(taxaAnual)} ao ano · ${formatarBRL(juros)} em rendimentos`;
+            ultimaSimulacao = {
+                type: nomesTaxas[inputTipoTaxa.value],
+                capital,
+                monthlyContribution: aporte,
+                months: meses,
+                annualRate: taxaAnual,
+                invested: totalInvestido,
+                total: montante,
+                interest: juros,
+                labels,
+                investedSeries: aplicados,
+                totalSeries: patrimonio
+            };
 
-            // Atualiza curva do SVG conforme rendimento
-            const yFinal = meses === 0 || montante === 0 ? 102 : Math.max(14, Math.round(102 - Math.min(86, (juros / Math.max(montante, 1)) * 140 + 22)));
-            const yMeio = Math.round((105 + yFinal) / 2 + 8);
-            $('svgLinhaProj').setAttribute('d', `M 4 105 Q 140 ${yMeio} 254 ${yFinal}`);
-            $('svgAreaProj').setAttribute('d', `M 4 105 Q 140 ${yMeio} 254 ${yFinal} L 254 105 Z`);
-            $('svgPontoFinal').setAttribute('cy', String(yFinal));
+            projectionChart = desenharGrafico(projectionChart, $('investmentProjectionChart'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Total aplicado', data: aplicados, borderColor: chartPalette.lilac, backgroundColor: 'rgba(200, 186, 214, 0.12)', borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: chartPalette.lilac, pointHoverBorderColor: chartPalette.white, hoverBorderColor: chartPalette.pink, tension: 0.2 },
+                        { label: 'Patrimônio estimado', data: patrimonio, borderColor: chartPalette.pink, backgroundColor: 'rgba(247, 94, 247, 0.14)', borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: chartPalette.pink, pointHoverBorderColor: chartPalette.white, hoverBorderColor: chartPalette.deepPink, fill: true, tension: 0.25 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: chartPalette.text } },
+                        tooltip: {
+                            backgroundColor: chartPalette.dark,
+                            titleColor: chartPalette.white,
+                            bodyColor: chartPalette.white,
+                            borderColor: chartPalette.pink,
+                            borderWidth: 1,
+                            callbacks: { label: (contexto) => `${contexto.dataset.label}: ${formatarBRL(contexto.parsed.y)}` }
+                        }
+                    },
+                    scales: {
+                        y: { ticks: { callback: (valor) => formatarBRL(valor), color: chartPalette.text }, grid: { color: chartPalette.grid } },
+                        x: { ticks: { maxTicksLimit: 6, color: chartPalette.text }, grid: { color: chartPalette.grid } }
+                    }
+                }
+            });
+        }
+
+        function atualizarRotuloTaxa() {
+            const labels = {
+                cdi: ['Percentual do CDI', 'Percentual do CDI usado na estimativa.', 'Use 100% para acompanhar o CDI.'],
+                ipca: ['Adicional ao IPCA (% a.a.)', 'Adicione uma taxa anual à inflação acumulada.', 'Exemplo: 5 significa IPCA + 5% ao ano.'],
+                selic: ['Percentual da Selic', 'Percentual da taxa básica usado na estimativa.', 'Use 100% para acompanhar a Selic.'],
+                fixa: ['Taxa fixa anual (%)', 'Informe uma taxa anual como exemplo.', 'Exemplo: 10 significa 10% ao ano.']
+            }[inputTipoTaxa.value];
+            $('calcTaxaLabel').textContent = labels[0];
+            $('calcTipoAjuda').textContent = labels[1];
+            $('calcTaxaHint').textContent = labels[2];
+            inputTaxa.value = inputTipoTaxa.value === 'ipca' ? '5,00' : inputTipoTaxa.value === 'fixa' ? '10,00' : '100,00';
+            atualizarRendimento();
         }
 
         document.querySelectorAll('#prazoUnidadeToggle button').forEach((btnUnit) => {
             btnUnit.addEventListener('click', () => {
-                document.querySelectorAll('#prazoUnidadeToggle button').forEach((b) => b.classList.remove('active'));
+                document.querySelectorAll('#prazoUnidadeToggle button').forEach((button) => button.classList.remove('active'));
                 btnUnit.classList.add('active');
                 unidadePrazo = btnUnit.dataset.unit;
                 $('prazoSufixo').textContent = unidadePrazo;
                 atualizarRendimento();
             });
         });
-
-        [inputCap, inputAporte, inputTaxa, inputPrazo].forEach((inp) => {
-            inp.addEventListener('input', atualizarRendimento);
+        inputTipoTaxa.addEventListener('change', atualizarRotuloTaxa);
+        [inputCap, inputAporte, inputTaxa, inputPrazo].forEach((input) => input.addEventListener('input', atualizarRendimento));
+        $('btnSalvarSimulacao').addEventListener('click', () => {
+            if (!store || !ultimaSimulacao) return;
+            const agora = new Date();
+            store.dispatch({
+                type: 'SAVE_SIMULATION',
+                simulation: Object.assign({}, ultimaSimulacao, {
+                    id: `${agora.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
+                    createdAt: agora.toISOString()
+                })
+            });
+            renderSimulacoesSalvas();
         });
+
+        function renderSimulacoesSalvas() {
+            const lista = $('listaSimulacoes');
+            const vazio = $('simulacoesVazias');
+            if (!lista || !store) return;
+            const simulacoes = store.getState().simulations || [];
+            lista.replaceChildren();
+            vazio.hidden = simulacoes.length > 0;
+            simulacoes.forEach((simulacao) => {
+                const item = document.createElement('li');
+                const resumo = document.createElement('div');
+                const titulo = document.createElement('strong');
+                const detalhe = document.createElement('small');
+                const excluir = document.createElement('button');
+                titulo.textContent = `${simulacao.type} · ${simulacao.months} meses`;
+                detalhe.textContent = `Aplicado ${formatarBRL(simulacao.invested)} · estimativa ${formatarBRL(simulacao.total)}`;
+                excluir.type = 'button';
+                excluir.className = 'date-filter';
+                excluir.textContent = 'Excluir';
+                excluir.setAttribute('aria-label', `Excluir simulação ${titulo.textContent}`);
+                excluir.addEventListener('click', () => {
+                    store.dispatch({ type: 'DELETE_SIMULATION', id: simulacao.id });
+                    renderSimulacoesSalvas();
+                });
+                resumo.append(titulo, detalhe);
+                item.append(resumo, excluir);
+                lista.appendChild(item);
+            });
+        }
+
+        renderSimulacoesSalvas();
         atualizarRendimento();
+
+        const tutorial = $('simulatorTutorial');
+        const botaoFecharTutorial = $('btnFecharTutorial');
+        if (tutorial && store.getState().preferences.tutorialDismissed) tutorial.hidden = true;
+        if (botaoFecharTutorial) {
+            botaoFecharTutorial.addEventListener('click', () => {
+                tutorial.hidden = true;
+                store.dispatch({ type: 'SET_PREFERENCE', name: 'tutorialDismissed', value: true });
+            });
+        }
+
+        const inputEmprestimo = $('loanAmount');
+        const inputJurosEmprestimo = $('loanRate');
+        const inputMesesEmprestimo = $('loanMonths');
+        const seletorMetodoEmprestimo = $('loanMethod');
+        let taxaEmprestimoEditada = false;
+
+        function atualizarEmprestimo() {
+            const principal = Number(inputEmprestimo.value);
+            const taxaAnual = Number(inputJurosEmprestimo.value) / 100;
+            const parcelas = Number(inputMesesEmprestimo.value);
+            const taxaMensal = Math.pow(1 + taxaAnual, 1 / 12) - 1;
+            const metodo = seletorMetodoEmprestimo.value;
+            const amortizacaoSAC = principal / parcelas;
+            const parcelaPRICE = taxaMensal === 0
+                ? principal / parcelas
+                : principal * taxaMensal / (1 - Math.pow(1 + taxaMensal, -parcelas));
+            let saldo = principal;
+            let totalJuros = 0;
+            const cronograma = [];
+            for (let mes = 1; mes <= parcelas; mes++) {
+                const juros = saldo * taxaMensal;
+                const amortizacao = metodo === 'SAC' ? amortizacaoSAC : parcelaPRICE - juros;
+                const parcela = amortizacao + juros;
+                saldo = Math.max(0, saldo - amortizacao);
+                totalJuros += juros;
+                cronograma.push({ mes, parcela, juros, amortizacao, saldo });
+            }
+            const primeira = cronograma[0];
+            const ultima = cronograma[cronograma.length - 1];
+            $('loanAmountLabel').textContent = formatarBRL(principal);
+            $('loanRateLabel').textContent = `${Number(inputJurosEmprestimo.value).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}%`;
+            $('loanMonthsLabel').textContent = `${parcelas} meses`;
+            $('loanFirstPayment').textContent = formatarBRL(primeira.parcela);
+            $('loanLastPayment').textContent = formatarBRL(ultima.parcela);
+            $('loanTotalInterest').textContent = formatarBRL(totalJuros);
+            $('loanTotalPaid').textContent = formatarBRL(principal + totalJuros);
+            $('loanSchedule').innerHTML = cronograma.slice(0, 12).map((linha) => `
+                <tr><td>${linha.mes}</td><td>${formatarBRL(linha.parcela)}</td><td>${formatarBRL(linha.juros)}</td><td>${formatarBRL(linha.amortizacao)}</td><td>${formatarBRL(linha.saldo)}</td></tr>
+            `).join('');
+            loanChart = desenharGrafico(loanChart, $('loanAmortizationChart'), {
+                type: 'line',
+                data: {
+                    labels: cronograma.map((linha) => linha.mes),
+                    datasets: [
+                        { label: 'Saldo devedor', data: cronograma.map((linha) => linha.saldo), borderColor: chartPalette.pink, backgroundColor: 'rgba(247, 94, 247, 0.12)', borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: chartPalette.pink, pointHoverBorderColor: chartPalette.white, hoverBorderColor: chartPalette.deepPink, fill: true, yAxisID: 'y' },
+                        { label: 'Valor da parcela', data: cronograma.map((linha) => linha.parcela), borderColor: chartPalette.lilac, backgroundColor: chartPalette.lilac, borderWidth: 2, pointRadius: 0, pointHoverRadius: 5, pointHoverBackgroundColor: chartPalette.lilac, pointHoverBorderColor: chartPalette.white, hoverBorderColor: chartPalette.pink, yAxisID: 'y1' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: chartPalette.text } },
+                        tooltip: {
+                            backgroundColor: chartPalette.dark,
+                            titleColor: chartPalette.white,
+                            bodyColor: chartPalette.white,
+                            borderColor: chartPalette.pink,
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        y: { type: 'linear', position: 'left', title: { display: true, text: 'Saldo (R$)', color: chartPalette.text }, ticks: { color: chartPalette.text }, grid: { color: chartPalette.grid } },
+                        y1: { type: 'linear', position: 'right', title: { display: true, text: 'Parcela (R$)', color: chartPalette.text }, ticks: { color: chartPalette.text }, grid: { drawOnChartArea: false, color: chartPalette.grid } },
+                        x: { title: { display: true, text: 'Mês', color: chartPalette.text }, ticks: { maxTicksLimit: 8, color: chartPalette.text }, grid: { color: chartPalette.grid } }
+                    }
+                }
+            });
+        }
+
+        inputJurosEmprestimo.addEventListener('input', () => {
+            taxaEmprestimoEditada = true;
+            const fonte = $('loanRateSource');
+            if (fonte) fonte.textContent = 'Taxa ajustada manualmente para esta estimativa.';
+            atualizarEmprestimo();
+        });
+        [inputEmprestimo, inputMesesEmprestimo].forEach((input) => input.addEventListener('input', atualizarEmprestimo));
+        seletorMetodoEmprestimo.addEventListener('change', atualizarEmprestimo);
+        atualizarEmprestimo();
 
         // --- CALCULADORA 2: ROLAGEM DE POSICIONAMENTO ---
         function atualizarRolagem() {
@@ -1470,6 +2746,24 @@ document.addEventListener('DOMContentLoaded', () => {
     toastEl.setAttribute('role', 'status');
     document.body.appendChild(toastEl);
 
+    function obterIdentidadeConta() {
+        const estado = window.nexusStore ? window.nexusStore.getState() : {};
+        return {
+            gerente: estado.manager ? estado.manager.name : 'Gerente',
+            instituicao: estado.institution ? estado.institution.name : 'Instituição'
+        };
+    }
+
+    function escaparHTML(valor) {
+        return String(valor).replace(/[&<>"']/g, (caractere) => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        }[caractere]));
+    }
+
     function avisar(msg) {
         toastEl.textContent = msg;
         toastEl.classList.add('show');
@@ -1478,9 +2772,20 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function baixar(r) {
-        const linhas = [['Relatório', r.tipo], ['Abrangência', r.sub], ['Gerado em', r.data], ['Solicitante', 'Marina Costa']];
+        const identidade = obterIdentidadeConta();
+        const linhas = [
+            ['Relatório', r.tipo],
+            ['Abrangência', r.sub],
+            ['Instituição', identidade.instituicao],
+            ['Gerado em', r.data],
+            ['Solicitante', identidade.gerente]
+        ];
         if (r.fmt === 'XLSX') {
-            const csv = '\uFEFF' + linhas.map((l) => l.join(';')).join('\n');
+            const csvCelula = (valor) => {
+                const texto = String(valor == null ? '' : valor);
+                return /[;"\n]/.test(texto) ? `"${texto.replace(/"/g, '""')}"` : texto;
+            };
+            const csv = '\uFEFF' + linhas.map((linha) => linha.map(csvCelula).join(';')).join('\n');
             const a = document.createElement('a');
             a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
             a.download = slug(r.tipo) + '.csv';
@@ -1488,10 +2793,10 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => URL.revokeObjectURL(a.href), 1000);
             return;
         }
-        const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${r.tipo}</title>
+        const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>${escaparHTML(r.tipo)}</title>
             <style>body{font-family:Inter,Arial,sans-serif;padding:40px;color:#1B0B2E}h1{margin:0 0 4px}td{padding:8px 16px 8px 0}</style></head>
-            <body><h1>${r.tipo}</h1><p>NEXUS · Aurora Wealth</p><table>
-            ${linhas.map((l) => `<tr><td><strong>${l[0]}</strong></td><td>${l[1]}</td></tr>`).join('')}
+            <body><h1>${escaparHTML(r.tipo)}</h1><p>NEXUS · ${escaparHTML(identidade.instituicao)}</p><table>
+            ${linhas.map((l) => `<tr><td><strong>${escaparHTML(l[0])}</strong></td><td>${escaparHTML(l[1])}</td></tr>`).join('')}
             </table><script>window.onload=()=>window.print()<\/script></body></html>`;
         const w = window.open('', '_blank');
         if (w) { w.document.write(html); w.document.close(); }
@@ -1523,7 +2828,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 <td><span class="status-badge ${BADGE[r.status]}">${ROTULOS[r.status]}</span></td>
                 <td>${r.fmt}</td>
                 <td>
-                    <button type="button" class="icon-act" data-baixar="${r.id}" ${r.status === 'processando' ? 'disabled' : ''}>Baixar</button>
+                    <button type="button" class="icon-act" data-baixar="${r.id}" ${r.status === 'processando' ? 'disabled' : ''}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+                        <span>Baixar</span>
+                    </button>
                 </td>
             </tr>
         `).join('');
@@ -1551,27 +2859,46 @@ document.addEventListener('DOMContentLoaded', () => {
                             <h1>Relatórios</h1>
                             <p class="section-desc">Gere, consulte e compartilhe os resultados dos investimentos.</p>
                         </div>
-                        <button class="btn-pink-solid" id="btnNovoRelatorio">+ Novo relatório</button>
+                        <button class="btn-pink-solid" id="btnNovoRelatorio">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                            <span>Novo relatório</span>
+                        </button>
                     </div>
 
-                    <div class="metrics-cards-grid" style="grid-template-columns: repeat(3, 1fr)">
+                    <div class="metrics-cards-grid cols-3">
                         <div class="metric-card-dark">
-                            <span class="card-label-light">Histórico no período</span>
+                            <div class="metric-card-header">
+                                <span class="card-label-light">Histórico no período</span>
+                                <span class="card-icon-bg pink" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/></svg>
+                                </span>
+                            </div>
                             <div class="metric-value-white">${pad(relatorios.length)}</div>
                         </div>
                         <div class="metric-card-light">
-                            <span class="card-label-dark">Prontos p/ download</span>
+                            <div class="metric-card-header">
+                                <span class="card-label-dark">Prontos p/ download</span>
+                                <span class="card-icon-bg cream" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+                                </span>
+                            </div>
                             <div class="metric-value-dark">${pad(prontos)}</div>
                         </div>
                         <div class="metric-card-light">
-                            <span class="card-label-dark">Em processamento</span>
+                            <div class="metric-card-header">
+                                <span class="card-label-dark">Em processamento</span>
+                                <span class="card-icon-bg cream" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                                </span>
+                            </div>
                             <div class="metric-value-dark">${pad(proc)}</div>
                         </div>
                     </div>
 
                     <div class="toolbar-row">
                         <label class="search-box">
-                            <input type="text" id="relBusca" placeholder="Buscar relatório ou cliente" autocomplete="off" value="${filtroBusca}" />
+                            <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+                            <input type="text" id="relBusca" placeholder="Buscar relatório ou cliente" aria-label="Buscar relatório ou cliente" autocomplete="off" value="${filtroBusca}" />
                         </label>
                         <div class="tabs-pill" id="relTabs">
                             ${abas.map(([v, nome]) => `<button class="tab ${filtroStatus === v ? 'active' : ''}" data-status="${v}">${nome}</button>`).join('')}
@@ -1637,6 +2964,7 @@ document.addEventListener('DOMContentLoaded', () => {
             tipo: TIPOS[0], cliente: CLIENTES[0], carteira: CARTEIRAS[0],
             inicio: '2026-09-01', fim: '2026-09-30', fmt: 'PDF', detalhe: true
         };
+        const identidade = obterIdentidadeConta();
 
         relRoot.innerHTML = `
             <section class="app-screen active">
@@ -1652,7 +2980,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     <div class="rel-grid">
                         <div>
                             <div class="rel-card">
-                                <h3>Configuração do relatório</h3>
+                                <h3 class="rel-card-heading">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v2m0 14v2M5.64 5.64l1.42 1.42m9.88 9.88 1.42 1.42M3 12h2m14 0h2M5.64 18.36l1.42-1.42m9.88-9.88 1.42-1.42"/><circle cx="12" cy="12" r="4"/></svg>
+                                    Configuração do relatório
+                                </h3>
                                 <span class="sub-text-dark">Defina o conteúdo e a abrangência do documento.</span>
                                 <div class="rel-fields">
                                     <div class="full">
@@ -1671,7 +3002,10 @@ document.addEventListener('DOMContentLoaded', () => {
                             </div>
 
                             <div class="rel-card">
-                                <h3>Período e formato</h3>
+                                <h3 class="rel-card-heading">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+                                    Período e formato
+                                </h3>
                                 <span class="sub-text-dark">Escolha o intervalo de análise e o formato do arquivo.</span>
                                 <div class="rel-fields">
                                     <div>
@@ -1702,13 +3036,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
                         <aside>
                             <div class="rel-resumo">
-                                <h3>Resumo do relatório</h3>
+                                <h3 class="rel-resumo-heading">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+                                    Resumo do relatório
+                                </h3>
                                 <dl>
                                     <dt>Relatório</dt><dd id="resTipo">${form.tipo}</dd>
                                     <dt>Abrangência</dt><dd id="resAbrangencia">${form.cliente} · ${form.carteira}</dd>
+                                    <dt>Instituição</dt><dd>${escaparHTML(identidade.instituicao)}</dd>
                                     <dt>Período</dt><dd id="resPeriodo">${dataBR(form.inicio)} a ${dataBR(form.fim)}</dd>
                                     <dt>Formato</dt><dd id="resFormato">PDF · Com detalhamento</dd>
-                                    <dt>Solicitante</dt><dd>Marina Costa</dd>
+                                    <dt>Solicitante</dt><dd>${escaparHTML(identidade.gerente)}</dd>
                                 </dl>
                             </div>
                             <div class="rel-actions">

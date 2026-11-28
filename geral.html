@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard</title>
+    <link rel="icon" type="image/png" href="assets/icon3-s-fundo.png">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="bonitinho.css">
 </head>
@@ -28,10 +29,10 @@
                 <div class="workspace-selector-box">
                     <span class="sidebar-section-title">CONTA ATIVA</span>
                     <div class="account-selector-sidebar">
-                        <span class="acc-badge">AW</span>
+                        <span class="acc-badge">IN</span>
                         <div class="acc-text">
-                            <span class="acc-name">Aurora Wealth</span>
-                            <span class="acc-type">Conta empresarial ⌄</span>
+                            <span class="acc-name">Instituição cadastrada</span>
+                            <span class="acc-type">Instituição ativa</span>
                         </div>
                     </div>
                 </div>
@@ -69,18 +70,6 @@
                 </nav>
             </div>
 
-            <div>
-                <div class="sidebar-footer-card">
-                    <div class="plan-info">
-                        <span class="plan-name">Plano Pro</span>
-                        <span class="badge-ativo">ATIVO</span>
-                    </div>
-                    <p class="plan-desc">8 de 12 carteiras acompanhadas</p>
-                    <div class="progress-bar">
-                        <div class="progress-fill" style="width: 66%;"></div>
-                    </div>
-                </div>
-            </div>
         </aside>
 
         <main class="main-content">
@@ -97,9 +86,9 @@
                     </button>
 
                     <div class="user-profile-topbar">
-                        <div class="user-avatar-circle">MC</div>
+                        <div class="user-avatar-circle">GC</div>
                         <div class="user-info-text">
-                            <span class="user-name">Marina Costa</span>
+                            <span class="user-name">Gerente cadastrado</span>
                             <span class="user-role">Assessora sênior</span>
                         </div>
                         <span class="settings-dots" title="Sair" style="cursor:pointer" onclick="window.location.href='index.html'">
@@ -157,6 +146,7 @@
                         <div class="metric-footer-badge">
                             <span class="badge-green">↗ 8,4%</span> <span class="sub-text-muted">vs. mês anterior</span>
                         </div>
+                        <small class="metric-explain">Soma do valor aplicado nas carteiras acompanhadas.</small>
                     </div>
 
                     <div class="metric-card-light">
@@ -168,6 +158,7 @@
                         <div class="metric-footer-badge">
                             <span class="badge-green">↗ 2,1%</span> <span class="sub-text-dark">economia no período</span>
                         </div>
+                        <small class="metric-explain">Custos registrados para operar as carteiras no período.</small>
                     </div>
 
                     <div class="metric-card-light">
@@ -179,17 +170,19 @@
                         <div class="metric-footer-badge">
                             <span class="badge-green">↗ 12,6%</span> <span class="sub-text-dark">resultado líquido</span>
                         </div>
+                        <small class="metric-explain">Resultado depois de descontar os custos informados.</small>
                     </div>
 
                     <div class="metric-card-light">
                         <div class="metric-card-header">
-                            <span class="card-label-dark">ROI</span>
+                            <span class="card-label-dark">Retorno sobre o investimento (ROI)</span>
                             <span class="card-icon-bg cream"><img src="Icones/target.png" alt=""></span>
                         </div>
                         <h2 class="metric-value-dark">14,46%</h2>
                         <div class="metric-footer-badge">
                             <span class="badge-green">↗ 1,8 p.p.</span> <span class="sub-text-dark">acima da meta</span>
                         </div>
+                        <small class="metric-explain">Retorno em relação ao valor investido; p.p. significa pontos percentuais.</small>
                     </div>
                 </div>
 
@@ -199,14 +192,19 @@
                             <div>
                                 <h3>Lucro acumulado</h3>
                                 <span class="sub-text-dark"><span class="legend-dot"></span>Resultado líquido mensal</span>
+                                <small class="chart-explanation" id="profitChartExplanation">Veja como o resultado varia mês a mês. Valores demonstrativos.</small>
                             </div>
-                            <div class="date-filter small">
-                                <span>Últimos 7 meses</span>
-                                <span class="arrow-down">⌄</span>
-                            </div>
+                            <label class="chart-range-control">
+                                <span class="visually-hidden">Período do gráfico de lucro acumulado</span>
+                                <select id="profitChartRange" class="date-filter small" aria-label="Período do gráfico de lucro acumulado" aria-controls="profitChartBars" aria-describedby="profitChartExplanation">
+                                    <option value="3">Últimos 3 meses</option>
+                                    <option value="7" selected>Últimos 7 meses</option>
+                                    <option value="12">Últimos 12 meses</option>
+                                </select>
+                            </label>
                         </div>
                         <div class="bar-chart-visual" role="img"
-                            aria-label="Lucro líquido mensal de março a setembro; setembro é o maior, R$ 96 mil">
+                            id="profitChartBars" aria-label="Lucro líquido mensal demonstrativo; setembro é o maior, R$ 96 mil">
                             <div class="bar-col">
                                 <div class="bar" style="height: 35%;"><span>Mar</span></div>
                             </div>
@@ -235,26 +233,78 @@
                         <div class="chart-header-row">
                             <div>
                                 <h3>Alocação</h3>
-                                <span class="sub-text-dark">Distribuição por classe</span>
+                                <span class="sub-text-dark">Como o valor total se divide entre os tipos de investimento.</span>
                             </div>
                             <span class="dots-menu" title="Mais opções">
                                 <img src="Icones/trespontinhos.png" alt="Mais opções" class="icon-dots">
                             </span>
                         </div>
                         <div class="donut-container">
-                            <div class="donut-ring" role="img"
+                            <div class="donut-ring" id="allocationDonut" role="img"
                                 aria-label="Renda fixa 48%, Fundos 26%, Ações 18%, Caixa 8%">
-                                <span class="donut-center-text"><b>100%</b><small>alocado</small></span>
+                                <span class="donut-center-text"><b id="allocationCenterPercent">100%</b><small id="allocationCenterLabel">alocado</small></span>
                             </div>
-                            <div class="donut-legend">
-                                <div class="legend-item"><span class="dot rf"></span> Renda fixa <span class="val">48%</span></div>
-                                <div class="legend-item"><span class="dot fu"></span> Fundos <span class="val">26%</span></div>
-                                <div class="legend-item"><span class="dot ac"></span> Ações <span class="val">18%</span></div>
-                                <div class="legend-item"><span class="dot cx"></span> Caixa <span class="val">8%</span></div>
+                            <div class="donut-legend" role="group" aria-label="Selecione uma categoria para destacar sua parte da carteira">
+                                <button type="button" class="legend-item" data-allocation-category data-label="Renda fixa" data-percent="48" aria-pressed="false"><span class="dot rf"></span><span>Renda fixa</span><span class="val">48%</span></button>
+                                <button type="button" class="legend-item" data-allocation-category data-label="Fundos" data-percent="26" aria-pressed="false"><span class="dot fu"></span><span>Fundos</span><span class="val">26%</span></button>
+                                <button type="button" class="legend-item" data-allocation-category data-label="Ações" data-percent="18" aria-pressed="false"><span class="dot ac"></span><span>Ações</span><span class="val">18%</span></button>
+                                <button type="button" class="legend-item" data-allocation-category data-label="Caixa" data-percent="8" aria-pressed="false"><span class="dot cx"></span><span>Caixa</span><span class="val">8%</span></button>
                             </div>
                         </div>
                     </div>
                 </div>
+
+                <section class="portfolio-insights" aria-labelledby="portfolio-insights-title">
+                    <div class="portfolio-insights-heading">
+                        <div>
+                            <h2 id="portfolio-insights-title">Desempenho da carteira</h2>
+                            <p>Três formas rápidas de enxergar preço, variação e distribuição. Dados demonstrativos.</p>
+                        </div>
+                    </div>
+                    <div class="portfolio-insights-grid">
+                        <article class="portfolio-visual-card portfolio-candles-card">
+                            <h3>Preços ao longo do período</h3>
+                            <p>Cada vela resume o primeiro, o maior, o menor e o último preço do período.</p>
+                            <div class="portfolio-svg-wrap">
+                                <svg id="portfolioCandlestick" viewBox="0 0 520 230" role="img" aria-label="Gráfico demonstrativo de candles com preços de abertura, máxima, mínima e fechamento">
+                                    <g class="portfolio-chart-grid">
+                                        <line x1="30" y1="30" x2="510" y2="30"/>
+                                        <line x1="30" y1="80" x2="510" y2="80"/>
+                                        <line x1="30" y1="130" x2="510" y2="130"/>
+                                        <line x1="30" y1="180" x2="510" y2="180"/>
+                                    </g>
+                                    <g id="portfolioCandles"></g>
+                                    <g class="portfolio-chart-labels"><text x="30" y="215">Período anterior</text><text x="420" y="215">Mais recente</text></g>
+                                </svg>
+                            </div>
+                            <small>Comparação de preços demonstrativos; não representa cotação atual.</small>
+                        </article>
+                        <article class="portfolio-visual-card">
+                            <h3>Mapa de calor da carteira</h3>
+                            <p>As cores da marca ajudam a separar os ativos; os sinais mostram se houve alta ou queda.</p>
+                            <div class="portfolio-heatmap" role="grid" aria-label="Mapa de calor demonstrativo por ativo">
+                                <span class="heat-cell heat-positive-strong" role="gridcell" aria-label="PETR4, alta de 4,8%">PETR4<strong>+4,8%</strong></span>
+                                <span class="heat-cell heat-positive" role="gridcell" aria-label="ITUB4, alta de 2,1%">ITUB4<strong>+2,1%</strong></span>
+                                <span class="heat-cell heat-negative" role="gridcell" aria-label="VALE3, queda de 1,3%">VALE3<strong>−1,3%</strong></span>
+                                <span class="heat-cell heat-neutral" role="gridcell" aria-label="BBDC4, alta de 0,4%">BBDC4<strong>+0,4%</strong></span>
+                                <span class="heat-cell heat-positive" role="gridcell" aria-label="Tesouro IPCA, alta de 1,2%">IPCA<strong>+1,2%</strong></span>
+                                <span class="heat-cell heat-negative-strong" role="gridcell" aria-label="Fundo cambial, queda de 2,4%">CAMB<strong>−2,4%</strong></span>
+                            </div>
+                            <small>Os sinais + e − mostram a direção da variação. Todos os números são demonstrativos.</small>
+                        </article>
+                        <article class="portfolio-visual-card">
+                            <h3>Distribuição por classe</h3>
+                            <p>O tamanho de cada bloco representa sua parte na carteira.</p>
+                            <div class="portfolio-treemap" role="img" aria-label="Treemap demonstrativo: renda fixa 48%, fundos 26%, ações 18%, caixa 8%">
+                                <div class="treemap-tile treemap-fixed"><strong>Renda fixa</strong><span>48%</span></div>
+                                <div class="treemap-tile treemap-funds"><strong>Fundos</strong><span>26%</span></div>
+                                <div class="treemap-tile treemap-stocks"><strong>Ações</strong><span>18%</span></div>
+                                <div class="treemap-tile treemap-cash"><strong>Caixa</strong><span>8%</span></div>
+                            </div>
+                            <small>Distribuição ilustrativa, sem vínculo com uma conta real.</small>
+                        </article>
+                    </div>
+                </section>
 
                 <div class="positions-table-box v2">
                     <div class="table-header-row">
@@ -305,7 +355,7 @@
                                                         d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
                                                     <path
                                                         d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1" />
-                                                </svg></span>Fundo Aurora Macro</div>
+                                                </svg></span>Fundo Horizonte Macro</div>
                                     </td>
                                     <td>Fundos</td>
                                     <td>R$ 524.900</td>
@@ -354,6 +404,7 @@
         </main>
     </div>
 
+    <script src="https://unpkg.com/redux@4.2.1/dist/redux.min.js"></script>
     <script src="funcionalidades.js"></script>
     <script src="animacoes.js"></script>
 </body>

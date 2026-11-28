@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="assets/icon3-s-fundo.png">
     <title>Central de ajuda</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="bonitinho.css">
@@ -26,11 +27,11 @@
 
     <section class="help-hero">
         <div class="container">
-            <div class="help-tag">CENTRAL DE AJUDA</div>
-            <h1>Como podemos ajudar?</h1>
-            <p>Busque pela sua dúvida ou escolha um tema abaixo. Se não encontrar, fale com a gente.</p>
+            <div class="help-tag" data-intro>CENTRAL DE AJUDA</div>
+            <h1 data-intro data-intro-delay="100">Como podemos ajudar?</h1>
+            <p data-intro data-intro-delay="200">Busque pela sua dúvida ou escolha um tema abaixo. Se não encontrar, fale com a gente.</p>
 
-            <form id="formBusca" class="help-search" role="search">
+            <form id="formBusca" class="help-search" role="search" data-intro data-intro-delay="300">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="11" cy="11" r="7" />
                     <line x1="21" y1="21" x2="16.5" y2="16.5" />
@@ -44,68 +45,68 @@
         <div class="container help-layout">
 
             <div id="duvidas">
-                <h2 class="help-block-title">Perguntas frequentes</h2>
-                <p class="help-block-sub">Respostas rápidas para as dúvidas mais comuns. <span id="faqContador"></span></p>
+                <h2 class="help-block-title" data-intro>Perguntas frequentes</h2>
+                <p class="help-block-sub" data-intro data-intro-delay="100">Respostas rápidas para as dúvidas mais comuns. <span id="faqContador"></span></p>
 
                 <div class="help-chips" role="group" aria-label="Filtrar por tema">
-                    <button type="button" class="help-chip active" data-cat="todos" aria-pressed="true">Todos</button>
-                    <button type="button" class="help-chip" data-cat="acesso" aria-pressed="false">Acesso e senha</button>
-                    <button type="button" class="help-chip" data-cat="cadastro" aria-pressed="false">Criar conta</button>
-                    <button type="button" class="help-chip" data-cat="seguranca" aria-pressed="false">Segurança</button>
-                    <button type="button" class="help-chip" data-cat="investimentos" aria-pressed="false">Investimentos</button>
+                    <button type="button" class="help-chip active" data-cat="todos" aria-pressed="true" data-intro data-intro-delay="180">Todos</button>
+                    <button type="button" class="help-chip" data-cat="acesso" aria-pressed="false" data-intro data-intro-delay="260">Acesso e senha</button>
+                    <button type="button" class="help-chip" data-cat="cadastro" aria-pressed="false" data-intro data-intro-delay="340">Criar conta</button>
+                    <button type="button" class="help-chip" data-cat="seguranca" aria-pressed="false" data-intro data-intro-delay="420">Segurança</button>
+                    <button type="button" class="help-chip" data-cat="investimentos" aria-pressed="false" data-intro data-intro-delay="500">Investimentos</button>
                 </div>
 
                 <div class="faq-list">
-                    <details class="faq-item" data-cat="acesso" id="faq-esqueci-senha">
+                    <details class="faq-item" data-cat="acesso" id="faq-esqueci-senha" data-intro data-intro-delay="240">
                         <summary>Esqueci minha senha. O que eu faço?</summary>
                         <div class="faq-answer">
                             Na tela de login, clique em <a href="esqueci-senha.html">Esqueci minha senha</a>, informe o e-mail da sua conta e enviaremos um link para você criar uma nova senha. O link expira em 30 minutos.
                         </div>
                     </details>
 
-                    <details class="faq-item" data-cat="acesso" id="faq-email-nao-chegou">
+                    <details class="faq-item" data-cat="acesso" id="faq-email-nao-chegou" data-intro data-intro-delay="320">
                         <summary>Não recebi o e-mail de recuperação</summary>
                         <div class="faq-answer">
                             Confira a caixa de spam e verifique se o e-mail foi digitado corretamente. Aguarde alguns minutos e, se ainda não chegar, volte à tela de recuperação e use a opção de reenviar, disponível após 30 segundos. Persistindo o problema, fale com nosso suporte.
                         </div>
                     </details>
 
-                    <details class="faq-item" data-cat="acesso" id="faq-conta-bloqueada">
+                    <details class="faq-item" data-cat="acesso" id="faq-conta-bloqueada" data-intro data-intro-delay="400">
                         <summary>Minha conta foi bloqueada. E agora?</summary>
                         <div class="faq-answer">
                             Por segurança, o acesso pode ser bloqueado temporariamente após várias tentativas de login incorretas. Você pode <a href="esqueci-senha.html">criar uma nova senha</a> ou entrar em contato com o suporte pelos canais ao lado.
                         </div>
                     </details>
 
-                    <details class="faq-item" data-cat="cadastro" id="faq-criar-conta">
+                    <details class="faq-item" data-cat="cadastro" id="faq-criar-conta" data-intro data-intro-delay="480">
                         <summary>Como crio minha conta?</summary>
                         <div class="faq-answer">
                             Acesse <a href="cadastro.html">Criar conta</a> e preencha nome completo, e-mail, CPF, celular e uma senha. A senha precisa ter 8 ou mais caracteres, misturando letras, números e símbolos. Depois, é só aceitar os termos de uso.
                         </div>
                     </details>
 
-                    <details class="faq-item" data-cat="cadastro" id="faq-cpf">
+                    <details class="faq-item" data-cat="cadastro" id="faq-cpf" data-intro data-intro-delay="560">
                         <summary>Por que preciso informar meu CPF?</summary>
                         <div class="faq-answer">
                             O CPF serve para confirmar a sua identidade e atender às exigências regulatórias do mercado financeiro. Ele é protegido por criptografia e usado apenas para esse fim.
                         </div>
                     </details>
 
-                    <details class="faq-item" data-cat="seguranca" id="faq-senha-por-telefone">
+                    <details class="faq-item" data-cat="seguranca" id="faq-senha-por-telefone" data-intro data-intro-delay="640">
                         <summary>A NEXUS pede minha senha por telefone ou mensagem?</summary>
                         <div class="faq-answer">
                             Nunca. Não solicitamos senhas ou códigos por telefone, e-mail ou mensagens. Se alguém pedir esses dados em nosso nome, não responda e avise o nosso suporte.
                         </div>
                     </details>
 
-                    <details class="faq-item" data-cat="seguranca" id="faq-site-oficial">
+                    <details class="faq-item" data-cat="seguranca" id="faq-site-oficial" data-intro data-intro-delay="720">
                         <summary>Como sei que estou em um site oficial?</summary>
                         <div class="faq-answer">
                             Digite o endereço você mesmo no navegador em vez de clicar em links recebidos, confira se a conexão é segura (cadeado ao lado do endereço) e desconfie de ofertas urgentes ou pedidos de dados fora da plataforma.
                         </div>
                     </details>
 
-                    <details class="faq-item" data-cat="investimentos" id="faq-ver-patrimonio">
+                    <details class="faq-item" data-cat="investimentos" id="faq-ver-patrimonio" data-intro data-intro-delay="800">
                         <summary>Onde acompanho meu patrimônio e meus investimentos?</summary>
                         <div class="faq-answer">
                             Depois de entrar na sua conta, a tela de <strong>Visão geral</strong> reúne o patrimônio total, a evolução da carteira, a alocação por classe de ativos e as principais posições.
@@ -113,17 +114,17 @@
                     </details>
                 </div>
 
-                <div class="faq-empty" id="faqVazio" hidden>
+                <div class="faq-empty" id="faqVazio" hidden data-intro>
                     Não encontramos nada para essa busca. Tente outras palavras ou <a href="#contato">fale com a gente</a>.
                 </div>
 
-                <div class="security-alert-box">
+                <div class="security-alert-box" data-intro data-intro-delay="900">
                     <p><strong>Dica de segurança:</strong> a NEXUS nunca solicita senhas ou códigos por telefone, e-mail ou mensagens.</p>
                 </div>
             </div>
 
             <aside id="contato" class="help-side">
-                <div class="contact-card">
+                <div class="contact-card" data-intro data-intro-delay="400">
                     <h3>Fale com a gente</h3>
                     <p>Não achou o que procurava? Nosso time está pronto para ajudar.</p>
 
@@ -166,7 +167,7 @@
                     </div>
                 </div>
 
-                <div class="contact-form-card">
+                <div class="contact-form-card" data-intro data-intro-delay="560">
                     <div id="contatoFormWrap">
                         <h3>Envie uma mensagem</h3>
                         <p>Responderemos no e-mail que você informar.</p>
@@ -175,7 +176,7 @@
                             <div class="input-group compact">
                                 <label for="contatoNome">Nome</label>
                                 <div class="input-field-wrapper">
-                                    <input type="text" id="contatoNome" placeholder="Marina Costa" autocomplete="name">
+                                    <input type="text" id="contatoNome" placeholder="Seu nome" autocomplete="name">
                                 </div>
                                 <span class="field-error" id="erro-contatoNome"></span>
                             </div>
@@ -183,7 +184,7 @@
                             <div class="input-group compact">
                                 <label for="contatoEmail">E-mail</label>
                                 <div class="input-field-wrapper">
-                                    <input type="email" id="contatoEmail" placeholder="marina@exemplo.com" autocomplete="email">
+                                    <input type="email" id="contatoEmail" placeholder="voce@empresa.com.br" autocomplete="email">
                                 </div>
                                 <span class="field-error" id="erro-contatoEmail"></span>
                             </div>
@@ -233,6 +234,7 @@
                   </div>
     </footer>
 
+    <script src="https://unpkg.com/redux@4.2.1/dist/redux.min.js"></script>
     <script src="funcionalidades.js"></script>
     <script src="animacoes.js"></script>
 </body>

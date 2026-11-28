@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Central de Clientes</title>
+    <link rel="icon" type="image/png" href="assets/icon3-s-fundo.png">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="bonitinho.css">
 </head>
@@ -29,10 +30,10 @@
                 <div class="workspace-selector-box">
                     <span class="sidebar-section-title">CONTA ATIVA</span>
                     <div class="account-selector-sidebar">
-                        <span class="acc-badge">AW</span>
+                        <span class="acc-badge">IN</span>
                         <div class="acc-text">
-                            <span class="acc-name">Aurora Wealth</span>
-                            <span class="acc-type">Conta empresarial ⌄</span>
+                            <span class="acc-name">Instituição cadastrada</span>
+                            <span class="acc-type">Instituição ativa</span>
                         </div>
                     </div>
                 </div>
@@ -70,18 +71,6 @@
                 </nav>
             </div>
 
-            <div>
-                <div class="sidebar-footer-card">
-                    <div class="plan-info">
-                        <span class="plan-name">Plano Pro</span>
-                        <span class="badge-ativo">ATIVO</span>
-                    </div>
-                    <p class="plan-desc">8 de 12 carteiras acompanhadas</p>
-                    <div class="progress-bar">
-                        <div class="progress-fill" style="width: 66%;"></div>
-                    </div>
-                </div>
-            </div>
         </aside>
 
         <main class="main-content">
@@ -98,9 +87,9 @@
                     </button>
 
                     <div class="user-profile-topbar">
-                        <div class="user-avatar-circle">MC</div>
+                        <div class="user-avatar-circle">GC</div>
                         <div class="user-info-text">
-                            <span class="user-name">Marina Costa</span>
+                            <span class="user-name">Gerente cadastrado</span>
                             <span class="user-role">Assessora sênior</span>
                         </div>
                         <span class="settings-dots" id="btnLogout" title="Sair" style="cursor:pointer">
@@ -129,8 +118,9 @@
                                 <span class="card-label-light">Clientes na base</span>
                                 <div class="card-icon-bg pink"><img src="Icones/user-round-check.png" alt=""></div>
                             </div>
-                            <div class="metric-value-white">852</div>
-                            <div class="metric-footer-badge"><span class="badge-green">+12 este mês</span></div>
+                            <div class="metric-value-white">1.200</div>
+                            <div class="metric-footer-badge"><span class="badge-green">Registros de demonstração</span></div>
+                            <small class="metric-explain">Quantidade de perfis fictícios disponíveis para consulta.</small>
                         </div>
                         <div class="metric-card-light">
                             <div class="card-header">
@@ -139,6 +129,7 @@
                             </div>
                             <div class="metric-value-dark">R$ 8,4 mi</div>
                             <div class="metric-footer-badge"><span class="badge-green-soft">+6,8%</span></div>
+                            <small class="metric-explain">Soma estimada dos patrimônios nesta demonstração.</small>
                         </div>
                         <div class="metric-card-light">
                             <div class="card-header">
@@ -147,14 +138,26 @@
                             </div>
                             <div class="metric-value-dark">08</div>
                             <span class="sub-text-dark">3 pendentes</span>
+                            <small class="metric-explain">Cadastros que precisam de conferência antes de serem aprovados.</small>
                         </div>
                     </div>
 
-                    <div class="positions-table-box">
+                    <details class="page-disclosure client-list-disclosure">
+                        <summary>
+                            <span>Ver lista completa de clientes</span>
+                            <small>Pesquise por nome ou código; os registros são demonstrativos.</small>
+                        </summary>
+                    <div class="positions-table-box virtual-client-table-box">
                         <div class="table-header-row">
-                            <h3>Filtros e Listagem</h3>
+                            <div>
+                                <h3>Clientes e contas</h3>
+                                <span class="sub-text-dark"><strong id="clientCount">1.200</strong> registros demonstrativos; a tabela renderiza apenas as linhas visíveis.</span>
+                            </div>
+                            <label class="virtual-client-search" for="clientSearch">Buscar cliente
+                                <input type="search" id="clientSearch" placeholder="Nome ou código">
+                            </label>
                         </div>
-                        <div class="table-responsive">
+                        <div class="table-responsive virtual-table-viewport" id="clientViewport" tabindex="0" aria-label="Lista virtualizada de clientes">
                             <table class="positions-table">
                                 <thead>
                                     <tr>
@@ -162,38 +165,90 @@
                                         <th>STATUS</th>
                                         <th>PATRIMÔNIO</th>
                                         <th>PERFIL</th>
-                                        <th>ÚLTIMA MOVIMENTAÇÃO</th>
-                                        <th></th>
+                                        <th>CONTA</th>
+                                        <th>AÇÃO</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <tr style="cursor: pointer;" data-screen="screen-detalhes">
-                                        <td>
-                                            <div style="display: flex; align-items: center; gap: 10px;">
-                                                <div class="user-avatar-circle"
-                                                    style="width: 28px; height: 28px; font-size: 11px;">AM</div>
-                                                <div>
-                                                    <strong>Ana Luiza Martins</strong><br>
-                                                    <small style="color:#6D6274;">ana.martins@alvorada.com</small>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td><span class="badge-table-green">Ativo</span></td>
-                                        <td>R$ 1.240.000</td>
-                                        <td>
-                                            <span style="background:#E7D7C2; padding:2px 8px; border-radius:4px; font-size:11px;">Arrojado</span>
-                                        </td>
-                                        <td>Hoje, 10:32</td>
-                                        <td>
-                                            <span class="dots-menu" title="Opções">
-                                                <img src="Icones/trespontinhos.png" alt="Opções" class="icon-dots">
-                                            </span>
-                                        </td>
-                                    </tr>
-                                </tbody>
+                                <tbody id="virtualClientTableBody"></tbody>
                             </table>
                         </div>
+                        <p id="clientSearchEmpty" class="empty-state" hidden>Nenhum cliente corresponde à busca.</p>
                     </div>
+                    </details>
+
+                    <details class="page-disclosure account-tree-disclosure">
+                        <summary>
+                            <span>Ver hierarquia de contas</span>
+                            <small>Entenda como a conta principal se divide em subcontas e contas conjuntas.</small>
+                        </summary>
+                        <section class="account-tree-panel" aria-labelledby="account-tree-title">
+                            <div class="account-tree-heading">
+                                <div>
+                                    <h2 id="account-tree-title">Hierarquia de contas</h2>
+                                    <p>Veja como a conta principal se organiza em subcontas e contas conjuntas.</p>
+                                </div>
+                                <span class="account-tree-demo-badge">Estrutura demonstrativa</span>
+                            </div>
+                            <ul class="account-tree" role="tree" aria-label="Árvore de contas da instituição">
+                                <li role="treeitem" aria-expanded="true">
+                                    <div class="account-tree-node account-tree-root">
+                                        <button type="button" class="account-tree-toggle" data-tree-toggle aria-expanded="true" aria-label="Recolher conta principal">−</button>
+                                        <span class="account-tree-node-icon" id="accountTreeInitials" aria-hidden="true">IN</span>
+                                        <span class="account-tree-node-copy">
+                                            <strong id="accountTreeInstitution">Instituição cadastrada</strong>
+                                            <small>Conta principal · administração da instituição</small>
+                                        </span>
+                                        <span class="account-tree-tag">Principal</span>
+                                    </div>
+                                    <ul class="account-tree-children" role="group">
+                                        <li role="treeitem" aria-expanded="true">
+                                            <div class="account-tree-node">
+                                                <button type="button" class="account-tree-toggle" data-tree-toggle aria-expanded="true" aria-label="Recolher conta de investimentos">−</button>
+                                                <span class="account-tree-node-icon" aria-hidden="true">01</span>
+                                                <span class="account-tree-node-copy">
+                                                    <strong>Conta de investimentos</strong>
+                                                    <small>Final 1001 · titularidade individual</small>
+                                                </span>
+                                                <span class="account-tree-tag">Subconta</span>
+                                            </div>
+                                            <ul class="account-tree-children" role="group">
+                                                <li role="treeitem">
+                                                    <div class="account-tree-node account-tree-leaf">
+                                                        <span class="account-tree-node-icon" aria-hidden="true">AM</span>
+                                                        <span class="account-tree-node-copy">
+                                                            <strong>Ana Luiza Martins</strong>
+                                                            <small>Conta vinculada · perfil arrojado</small>
+                                                        </span>
+                                                        <span class="account-tree-tag">Ativa</span>
+                                                    </div>
+                                                </li>
+                                            </ul>
+                                        </li>
+                                        <li role="treeitem">
+                                            <div class="account-tree-node account-tree-leaf">
+                                                <span class="account-tree-node-icon" aria-hidden="true">02</span>
+                                                <span class="account-tree-node-copy">
+                                                    <strong>Conta conjunta · final 1002</strong>
+                                                    <small>Dois titulares · movimentação compartilhada</small>
+                                                </span>
+                                                <span class="account-tree-tag">Conjunta</span>
+                                            </div>
+                                        </li>
+                                        <li role="treeitem">
+                                            <div class="account-tree-node account-tree-leaf">
+                                                <span class="account-tree-node-icon" aria-hidden="true">03</span>
+                                                <span class="account-tree-node-copy">
+                                                    <strong>Conta operacional · final 1003</strong>
+                                                    <small>Subconta para entradas e saídas do dia a dia</small>
+                                                </span>
+                                                <span class="account-tree-tag">Subconta</span>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </li>
+                            </ul>
+                        </section>
+                    </details>
                 </div>
             </section>
 
@@ -202,7 +257,7 @@
                 <div class="content-wrapper">
                     <div class="page-title-row">
                         <div>
-                            <h1>Ana Luiza Martins</h1>
+                            <h1 id="clientDetailName">Ana Luiza Martins</h1>
                             <p class="section-desc">Informações do cliente, patrimônio e histórico de relacionamento.</p>
                         </div>
                         <div style="display: flex; gap: 12px;">
@@ -211,21 +266,21 @@
                         </div>
                     </div>
 
-                    <div class="metrics-cards-grid" style="grid-template-columns: repeat(3, 1fr);">
+                    <div class="metrics-cards-grid cols-3">
                         <div class="metric-card-dark">
                             <span class="card-label-light">Patrimônio do cliente</span>
-                            <div class="metric-value-white" style="font-size: 24px; margin: 8px 0;">R$ 1.240.000</div>
+                            <div class="metric-value-white" id="clientDetailWealth" style="font-size: 24px; margin: 8px 0;">R$ 1.240.000</div>
                             <span class="sub-text-muted">Posição em 30/09/2026</span>
                         </div>
                         <div class="metric-card-light">
                             <span class="card-label-dark">Rentabilidade acumulada</span>
-                            <div class="metric-value-dark" style="font-size: 24px; margin: 8px 0; color:#0D8249;">+8,76%</div>
-                            <span class="sub-text-dark">Carteira principal - desde o início</span>
+                            <div class="metric-value-dark" id="clientDetailYield" style="font-size: 24px; margin: 8px 0;">+8,76%</div>
+                            <span class="sub-text-dark" id="clientDetailProfile">Carteira principal · desde o início</span>
                         </div>
                         <div class="metric-card-light">
                             <span class="card-label-dark">Relacionamento</span>
-                            <div class="metric-value-dark" style="font-size: 24px; margin: 8px 0;">2 anos</div>
-                            <span class="sub-text-dark">Cliente desde setembro de 2024</span>
+                            <div class="metric-value-dark" id="clientDetailRelationship" style="font-size: 24px; margin: 8px 0;">2 anos</div>
+                            <span class="sub-text-dark">Tempo de relacionamento demonstrativo</span>
                         </div>
                     </div>
 
@@ -233,12 +288,12 @@
                         <div class="chart-box-main" style="display: flex; flex-direction: column; gap: 20px;">
                             <h3>Dados do cliente</h3>
                             <div style="font-size: 13px; color:#554A5E; display: flex; flex-direction: column; gap: 10px;">
-                                <div><strong>E-mail:</strong> ana.martins@alvorada.com</div>
-                                <div><strong>Celular:</strong> (11) 99842-1730</div>
-                                <div><strong>CPF:</strong> ***.482.***-09</div>
-                                <div><strong>Cidade:</strong> São Paulo</div>
-                                <div><strong>Perfil:</strong> Arrojado</div>
-                                <div><strong>Status:</strong> <span class="badge-table-green">Ativo</span></div>
+                                <div><strong>E-mail:</strong> <span id="clientDetailEmail">ana.martins@example.invalid</span></div>
+                                <div><strong>Celular:</strong> <span id="clientDetailPhone">(11) 90000-0001</span></div>
+                                <div><strong>CPF:</strong> <span id="clientDetailCpf">***.482.***-09</span></div>
+                                <div><strong>Cidade:</strong> <span id="clientDetailCity">São Paulo</span></div>
+                                <div><strong>Perfil:</strong> <span id="clientDetailProfileText">Arrojado</span></div>
+                                <div><strong>Status:</strong> <span class="badge-table-green" id="clientDetailStatus">Ativo</span></div>
                             </div>
                         </div>
 
@@ -549,9 +604,9 @@
                             <div class="novo-side-stack">
                                 <div class="novo-assessor-card">
                                     <div class="novo-assessor-top">
-                                        <div class="user-avatar-circle">MC</div>
+                                        <div class="user-avatar-circle">GC</div>
                                         <div class="user-info-text">
-                                            <span class="user-name">Marina Costa</span>
+                                            <span class="user-name">Gerente cadastrado</span>
                                             <span class="user-role" style="color: #D8C8FF;">Assessora responsável</span>
                                         </div>
                                     </div>
@@ -596,7 +651,7 @@
                                 </div>
 
                                 <p class="novo-privacy-note">
-                                    ✓ As informações são restritas à equipe autorizada da Aurora Wealth.
+                                    ✓ As informações são restritas à equipe autorizada da instituição cadastrada.
                                 </p>
                             </div>
                         </div>
@@ -621,34 +676,8 @@
         </main>
     </div>
 
+    <script src="https://unpkg.com/redux@4.2.1/dist/redux.min.js"></script>
     <script src="funcionalidades.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const telas = document.querySelectorAll('.app-screen');
-            const titulo = document.getElementById('breadcrumb-title');
-            const nomes = {
-                'screen-clientes': 'Central de clientes',
-                'screen-detalhes': 'Detalhes do cliente',
-                'screen-novo': 'Novo cliente'
-            };
-
-            document.querySelectorAll('[data-screen]').forEach(el => {
-                el.addEventListener('click', () => {
-                    const alvo = el.getAttribute('data-screen');
-                    telas.forEach(t => t.classList.toggle('active', t.id === alvo));
-                    if (titulo && nomes[alvo]) titulo.textContent = nomes[alvo];
-                    window.scrollTo({ top: 0 });
-                });
-            });
-
-            const logout = document.getElementById('btnLogout');
-            if (logout) {
-                logout.addEventListener('click', () => {
-                    window.location.href = 'index.html';
-                });
-            }
-        });
-    </script>
     <script src="animacoes.js"></script>
 </body>
 

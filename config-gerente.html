@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="assets/icon3-s-fundo.png">
     <title>Configurações | Nexus</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -29,9 +30,9 @@
                 <div class="workspace-selector-box">
                     <span class="sidebar-section-title">CONTA ATIVA</span>
                     <div class="account-selector-sidebar">
-                        <span class="acc-badge">AW</span>
+                        <span class="acc-badge">IN</span>
                         <div class="acc-text">
-                            <span class="acc-name">Aurora Wealth</span>
+                            <span class="acc-name">Instituição cadastrada</span>
                             <span class="acc-type">Instituição vinculada</span>
                         </div>
                     </div>
@@ -70,18 +71,6 @@
                 </nav>
             </div>
 
-            <div>
-                <div class="sidebar-footer-card">
-                    <div class="plan-info">
-                        <span class="plan-name">Plano Pro</span>
-                        <span class="badge-ativo">ATIVO</span>
-                    </div>
-                    <p class="plan-desc">8 de 12 carteiras acompanhadas</p>
-                    <div class="progress-bar">
-                        <div class="progress-fill" style="width: 66%;"></div>
-                    </div>
-                </div>
-            </div>
         </aside>
 
         <main class="main-content">
@@ -97,12 +86,12 @@
                         <img src="Icones/notifica.png" alt="Notificação" class="bell-icon">
                     </button>
                     <div class="user-profile-topbar">
-                        <div class="user-avatar-circle">MC</div>
+                        <div class="user-avatar-circle">GC</div>
                         <div class="user-info-text">
-                            <span class="user-name">Marina Costa</span>
+                            <span class="user-name">Gerente cadastrado</span>
                             <span class="user-role">Gerente</span>
                         </div>
-                        <span class="settings-dots" title="Sair" style="cursor:pointer" onclick="window.location.href='index.html'">
+                        <span class="settings-dots" data-logout role="button" tabindex="0" title="Sair" style="cursor:pointer">
                             <img src="Icones/trespontinhos.png" alt="Sair" class="icon-dots">
                         </span>
                     </div>
@@ -113,10 +102,10 @@
                 <header class="page-title-row page-header">
                 <div>
                     <h1>Configurações</h1>
-                    <p>Gerencie seus dados de acesso, as informações da instituição Aurora e suas preferências de acessibilidade</p>
+                    <p>Atualize seus dados de acesso, as informações da instituição e as preferências de acessibilidade.</p>
                 </div>
 
-                <button class="primary-button" type="button">
+                <button class="primary-button" id="btnSalvarConfiguracoes" type="button">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/>
                         <polyline points="17 21 17 13 7 13 7 21"/>
@@ -136,7 +125,7 @@
                     <div class="section-content">
                         <div class="profile-avatar-row">
                             <div class="profile-avatar-wrap">
-                                <div class="profile-avatar">MC</div>
+                                <div class="profile-avatar">GC</div>
                                 <span class="verified-badge" aria-label="Perfil verificado" title="Perfil verificado">
                                     <svg viewBox="0 0 24 24" aria-hidden="true">
                                         <polyline points="20 6 9 17 4 12"/>
@@ -161,7 +150,7 @@
                                         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
                                         <circle cx="12" cy="7" r="4"/>
                                     </svg>
-                                    <input type="text" value="Marina Costa" autocomplete="name">
+                                    <input type="text" id="config-gerente-nome" autocomplete="name">
                                 </span>
                             </label>
 
@@ -172,7 +161,7 @@
                                         <rect x="3" y="5" width="18" height="14" rx="2"/>
                                         <polyline points="3 7 12 13 21 7"/>
                                     </svg>
-                                    <input type="email" value="marina.costa@aurorawealth.com.br" autocomplete="email">
+                                    <input type="email" id="config-gerente-email" autocomplete="email">
                                 </span>
                             </label>
 
@@ -184,7 +173,7 @@
                                         <circle cx="12" cy="10" r="2"/>
                                         <path d="M12 12v4"/>
                                     </svg>
-                                    <input type="text" value="Gerente • Instituição Aurora" readonly>
+                                    <input type="text" id="config-gerente-cargo" readonly>
                                 </span>
                             </label>
 
@@ -195,7 +184,7 @@
                                         <rect x="3" y="11" width="18" height="11" rx="2"/>
                                         <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                                     </svg>
-                                    <input type="password" placeholder="Digite uma nova senha" autocomplete="new-password">
+                                    <input type="password" id="config-gerente-senha" placeholder="Digite uma nova senha" autocomplete="new-password">
                                 </span>
                             </label>
                         </div>
@@ -205,15 +194,15 @@
                 <section class="settings-section" aria-labelledby="instituicao-vinculada">
                     <div class="section-heading">
                         <h2 id="instituicao-vinculada">Instituição Vinculada</h2>
-                        <p>Dados cadastrais e operacionais da instituição Aurora gerenciada por você dentro da plataforma Nexus.</p>
+                        <p data-institution-description>Dados da instituição cadastrada nesta demonstração Nexus.</p>
                     </div>
 
                     <div class="section-content">
                         <div class="institution-header">
                             <div class="institution-brand">
-                                <div class="institution-avatar">AW</div>
+                                <div class="institution-avatar">IN</div>
                                 <div>
-                                    <strong>Aurora Wealth</strong>
+                                    <strong class="institution-name">Instituição cadastrada</strong>
                                     <span>Plataforma institucional Nexus</span>
                                 </div>
                             </div>
@@ -235,7 +224,7 @@
                                         <path d="M9 22v-4h6v4"/>
                                         <path d="M8 6h2M14 6h2M8 10h2M14 10h2M8 14h2M14 14h2"/>
                                     </svg>
-                                    <input type="text" value="Aurora Wealth">
+                                    <input type="text" id="config-instituicao-nome">
                                 </span>
                             </label>
 
@@ -247,7 +236,7 @@
                                         <polyline points="14 2 14 8 20 8"/>
                                         <path d="M8 13h8M8 17h6"/>
                                     </svg>
-                                    <input type="text" value="42.819.305/0001-90" inputmode="numeric">
+                                    <input type="text" placeholder="Opcional" inputmode="numeric">
                                 </span>
                             </label>
 
@@ -258,7 +247,7 @@
                                         <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/>
                                         <circle cx="12" cy="10" r="2.5"/>
                                     </svg>
-                                    <input type="text" value="Unidade Recife - PE">
+                                    <input type="text" placeholder="Opcional">
                                 </span>
                             </label>
 
@@ -373,6 +362,7 @@
     </main>
     </div>
 
+    <script src="https://unpkg.com/redux@4.2.1/dist/redux.min.js"></script>
     <script src="funcionalidades.js"></script>
     <script src="animacoes.js"></script>
 </body>

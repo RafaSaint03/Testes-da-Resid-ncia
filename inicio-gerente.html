@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Início do gerente | Nexus</title>
+    <link rel="icon" type="image/png" href="assets/icon3-s-fundo.png">
+    <link rel="stylesheet" href="bonitinho.css">
+</head>
+
+<body class="welcome-page-body">
+    <header class="welcome-header">
+        <a href="index.html" class="welcome-brand" aria-label="NEXUS — página pública">
+            <img src="assets/logo-s-fundo.png" alt="" class="logo-badge">
+            <span>NEXUS</span>
+        </a>
+        <nav class="welcome-header-actions" aria-label="Ações da conta">
+            <a href="login.html" data-logout>Sair</a>
+        </nav>
+    </header>
+
+    <main class="welcome-main">
+        <section class="welcome-copy" aria-labelledby="welcome-title">
+            <h1 id="welcome-title" data-intro>Olá, gerente.</h1>
+            <p data-intro data-intro-delay="120">O que você quer fazer hoje?</p>
+        </section>
+
+        <section class="welcome-summary" aria-label="Resumo da instituição e do mercado" data-intro data-intro-delay="220">
+            <div class="welcome-summary-institution">
+                <span class="welcome-summary-status" aria-hidden="true"></span>
+                <div>
+                    <small>INSTITUIÇÃO ATIVA</small>
+                    <strong id="welcome-institution">Instituição cadastrada</strong>
+                </div>
+            </div>
+            <div class="welcome-summary-market">
+                <small>INDICADORES DO DIA</small>
+                <strong id="welcome-market-summary">Carregando indicadores…</strong>
+                <span id="welcome-market-caption">Taxas de referência para acompanhar o mercado.</span>
+            </div>
+            <a href="investimentos.html">Ver indicadores <span aria-hidden="true">→</span></a>
+        </section>
+
+        <nav class="welcome-actions-grid" aria-label="Atalhos do painel">
+            <a class="welcome-action" href="geral.html" data-intro data-intro-delay="300">
+                <span class="welcome-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg></span>
+                <span class="welcome-action-copy">
+                    <strong>Dashboard</strong>
+                    <small>Visão geral da operação</small>
+                </span>
+            </a>
+
+            <a class="welcome-action" href="clientes.html" data-intro data-intro-delay="400">
+                <span class="welcome-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+                <span class="welcome-action-copy">
+                    <strong>Gerenciar clientes</strong>
+                    <small>Perfis e relacionamentos</small>
+                </span>
+            </a>
+
+            <a class="welcome-action" href="carteiras.html" data-intro data-intro-delay="500">
+                <span class="welcome-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H20v15H5a2 2 0 0 1-2-2z"/><path d="M3 8h17"/><path d="M16 13h4"/></svg></span>
+                <span class="welcome-action-copy">
+                    <strong>Carteiras</strong>
+                    <small>Posições e patrimônio</small>
+                </span>
+            </a>
+
+            <a class="welcome-action" href="movimentacoes.html" data-intro data-intro-delay="600">
+                <span class="welcome-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></span>
+                <span class="welcome-action-copy">
+                    <strong>Movimentações</strong>
+                    <small>Histórico de operações</small>
+                </span>
+            </a>
+
+            <a class="welcome-action" href="investimentos.html" data-intro data-intro-delay="700">
+                <span class="welcome-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 6-6 4 4 8-9"/><path d="M15 6h6v6"/></svg></span>
+                <span class="welcome-action-copy">
+                    <strong>Investimentos</strong>
+                    <small>Ativos e simuladores</small>
+                </span>
+            </a>
+
+            <a class="welcome-action" href="relatorios.html" data-intro data-intro-delay="800">
+                <span class="welcome-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h8"/></svg></span>
+                <span class="welcome-action-copy">
+                    <strong>Relatórios</strong>
+                    <small>Geração e histórico</small>
+                </span>
+            </a>
+
+            <a class="welcome-action" href="config-gerente.html" data-intro data-intro-delay="900">
+                <span class="welcome-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1-1.6 1.6-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5v.2h-2.3v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1-1.6-1.6.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H7v-2.3h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1L9.9 6l.1.1a1.7 1.7 0 0 0 1.8.3 1.7 1.7 0 0 0 1-1.5v-.2h2.3v.2a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1 1.6 1.6-.1.1a1.7 1.7 0 0 0-.3 1.8 1.7 1.7 0 0 0 1.5 1h.2v2.3h-.2a1.7 1.7 0 0 0-1.5 1Z"/></svg></span>
+                <span class="welcome-action-copy">
+                    <strong>Configurações</strong>
+                    <small>Preferências da conta</small>
+                </span>
+            </a>
+        </nav>
+
+        <aside class="welcome-support" aria-labelledby="welcome-support-title" data-intro data-intro-delay="1000">
+            <div class="welcome-support-icon" aria-hidden="true">?</div>
+            <div class="welcome-support-copy">
+                <h2 id="welcome-support-title">Precisa de ajuda?</h2>
+                <p>Consulte a Central de Ajuda ou fale com nossa equipe de suporte.</p>
+            </div>
+            <div class="welcome-support-actions">
+                <a class="welcome-support-link" href="ajuda.html">Central de Ajuda</a>
+                <a class="welcome-support-email" href="mailto:suporte@nexus.com.br">Enviar e-mail</a>
+            </div>
+        </aside>
+    </main>
+
+    <footer class="welcome-footer">
+        NEXUS · Dados demonstrativos salvos neste navegador
+    </footer>
+
+    <script src="https://unpkg.com/redux@4.2.1/dist/redux.min.js"></script>
+    <script src="funcionalidades.js"></script>
+    <script src="animacoes.js"></script>
+</body>
+
+</html>

@@ -4,10 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="assets/icon3-s-fundo.png">
     <title>Criar conta</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="bonitinho.css">
-    <link rel="stylesheet" href="auth-extras.css">
 </head>
 
 <body class="login-page-body">
@@ -36,8 +36,8 @@
                         <li class="benefit-item" data-intro data-intro-delay="480">
                             <span class="benefit-icon">✓</span>
                             <div>
-                                <strong>Segurança de ponta a ponta</strong>
-                                <span>Criptografia, controle de permissões por usuário e autenticação em múltiplas camadas.</span>
+                                <strong>Acesso de demonstração</strong>
+                                <span>A senha é verificada localmente. Não use dados reais nem trate este protótipo como autenticação de produção.</span>
                             </div>
                         </li>
                     </ul>
@@ -45,9 +45,9 @@
             </div>
 
             <div class="login-left-footer" data-intro data-intro-delay="720">
-                <span style="display:inline-flex;align-items:center;gap:8px"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg> Ambiente protegido</span>
-                <span style="display:inline-flex;align-items:center;gap:8px"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Dados criptografados</span>
-                <span style="display:inline-flex;align-items:center;gap:8px"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> Plataforma verificada</span>
+                <span style="display:inline-flex;align-items:center;gap:8px"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg> Ambiente de demonstração</span>
+                <span style="display:inline-flex;align-items:center;gap:8px"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Senha protegida por hash local</span>
+                <span style="display:inline-flex;align-items:center;gap:8px"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg> Sem conexão bancária real</span>
             </div>
         </div>
 
@@ -57,7 +57,7 @@
                     <a href="index.html" class="auth-logo" aria-label="Página inicial da NEXUS">
                         <img src="assets/logo-s-fundo.png" alt="" class="logo-badge">
                     </a>
-                    <span class="access-type">NOVA CONTA</span>
+                    <span class="access-type">CADASTRO DA INSTITUIÇÃO</span>
                 </div>
                 <a href="ajuda.html" class="help-link">Precisa de ajuda?</a>
             </div>
@@ -69,22 +69,42 @@
 
                     <div class="form-intro">
                         <h2 data-intro>Crie sua conta.</h2>
-                        <p data-intro data-intro-delay="180">Leva menos de 2 minutos. Organize as finanças da sua empresa e as suas em um só lugar.</p>
+                        <p data-intro data-intro-delay="180">Cadastre a instituição e o gerente para acessar o painel demonstrativo.</p>
                     </div>
 
                     <form id="formCadastro" class="auth-form" novalidate>
                         <div class="input-group compact">
-                            <label for="nome">Nome completo do administrador</label>
+                            <label for="nome">Nome completo do gerente</label>
                             <div class="input-field-wrapper">
-                                <input type="text" id="nome" placeholder="Marina Costa" autocomplete="name" required>
+                                <input type="text" id="nome" placeholder="Seu nome completo" autocomplete="name" required>
                             </div>
                             <span class="field-error" id="erro-nome"></span>
                         </div>
 
                         <div class="input-group compact">
+                            <label for="instituicao">Nome da Instituição</label>
+                            <div class="input-field-wrapper">
+                                <input type="text" id="instituicao" placeholder="Ex.: Shopping RioMar" autocomplete="organization" required>
+                            </div>
+                            <span class="field-error" id="erro-instituicao"></span>
+                        </div>
+
+                        <div class="input-group compact">
+                            <label for="cargo">Cargo</label>
+                            <div class="input-field-wrapper">
+                                <select id="cargo" required>
+                                    <option value="Gerente">Gerente</option>
+                                    <option value="Administrador">Administrador</option>
+                                    <option value="Assessor">Assessor</option>
+                                </select>
+                            </div>
+                            <span class="field-error" id="erro-cargo"></span>
+                        </div>
+
+                        <div class="input-group compact">
                             <label for="email">E-mail profissional</label>
                             <div class="input-field-wrapper">
-                                <input type="email" id="email" placeholder="marina@suaempresa.com.br" autocomplete="email" required>
+                                <input type="email" id="email" placeholder="nome@suaempresa.com.br" autocomplete="email" required>
                             </div>
                             <span class="field-error" id="erro-email"></span>
                         </div>
@@ -153,9 +173,11 @@
 
                 <div id="cadastroSucesso" class="success-state">
                     <div class="success-icon">✓</div>
-                    <h2>Conta criada!</h2>
-                    <p>Bem-vindo(a), <strong id="nomeBoasVindas"></strong>. Enviamos um e-mail de confirmação para <strong id="emailBoasVindas"></strong>.</p>
-                    <a href="login.html" class="btn-dark-submit">Ir para o login <span class="arrow">→</span></a>
+                    <h2>Cadastro concluído!</h2>
+                    <p>Olá, <strong id="nomeBoasVindas"></strong>. A instituição <strong id="instituicaoBoasVindas"></strong> está ativa neste navegador.</p>
+                    <p>E-mail do gerente: <strong id="emailBoasVindas"></strong></p>
+                    <p class="auth-demo-note">Esta demonstração não substitui autenticação ou armazenamento seguros em um servidor.</p>
+                    <a href="inicio-gerente.html" class="btn-dark-submit">Acessar o painel <span class="arrow">→</span></a>
                 </div>
 
             </div>
@@ -170,6 +192,7 @@
         </div>
     </div>
 
+    <script src="https://unpkg.com/redux@4.2.1/dist/redux.min.js"></script>
     <script src="funcionalidades.js"></script>
     <script src="animacoes.js"></script>
 </body>

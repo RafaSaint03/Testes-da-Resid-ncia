@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="assets/icon3-s-fundo.png">
     <title>Acesso Seguro</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="bonitinho.css">
@@ -47,28 +48,26 @@
             <div class="login-form-wrapper">
                 <div class="form-intro">
                     <h2 data-intro>Boas-vindas de volta.</h2>
-                    <p data-intro data-intro-delay="180">Acesse sua conta para acompanhar seus investimentos.</p>
+                    <p data-intro data-intro-delay="180">Entre para acessar a instituição cadastrada neste navegador.</p>
                 </div>
 
-                <form id="formLogin" class="auth-form" novalidate>
+                <form id="formLogin" class="auth-form">
                     <div class="input-group">
                         <label for="email">E-mail</label>
                         <div class="input-field-wrapper">
-                            <input type="email" id="email" placeholder="marina@exemplo.com" required>
+                            <input type="email" id="email" placeholder="nome@empresa.com.br" autocomplete="username" required>
                         </div>
                     </div>
 
                     <div class="input-group">
                         <label for="senha">Senha</label>
                         <div class="input-field-wrapper password-wrapper">
-                            <input type="password" id="senha" placeholder="••••••••••••" required>
+                            <input type="password" id="senha" placeholder="Sua senha" autocomplete="current-password" required>
                             <button type="button" id="togglePassword" class="eye-btn" aria-label="Mostrar senha">
                                 <img src="Icones/eye.png" alt="Mostrar senha" class="icon-eye">
                             </button>
                         </div>
                     </div>
-
-                    <p id="loginErro" class="login-erro" role="alert" hidden></p>
 
                     <div class="form-options">
                         <label class="checkbox-label">
@@ -80,6 +79,7 @@
 
                     <button type="submit" id="btnEntrar" class="btn-dark-submit">Entrar na minha conta <span class="arrow">→</span></button>
                 </form>
+                <p id="loginErro" class="auth-global-notice is-error" role="alert" hidden></p>
 
                 <div class="register-redirect" data-intro>
                     <p>Ainda não investe com a NEXUS? <a href="cadastro.html" class="pink-link">Crie sua conta</a></p>
@@ -87,7 +87,7 @@
 
                 <div class="security-alert-box" data-intro data-intro-delay="180">
                     <div class="alert-icon">
-                        <img src="Icones/shield-check.png" alt="Segurança" class="icon-shield">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 6v6c0 4.5-3.2 8.2-8 9-4.8-.8-8-4.5-8-9V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
                     </div>
                     <p>A NEXUS nunca solicita senhas ou códigos por telefone, e-mail ou mensagens.</p>
                 </div>
@@ -104,6 +104,7 @@
 
     </div>
 
+    <script src="https://unpkg.com/redux@4.2.1/dist/redux.min.js"></script>
     <script src="funcionalidades.js"></script>
     <script src="animacoes.js"></script>
 </body>
