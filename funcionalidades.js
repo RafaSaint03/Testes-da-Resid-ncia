@@ -412,6 +412,28 @@ function toggleSidebar() {
     const btn = document.getElementById('sidebarToggle');
     if (!app || !btn) return;
 
+    if (window.matchMedia('(max-width: 900px)').matches || app.classList.contains('mobile-menu-open')) {
+        const aberto = app.classList.toggle('mobile-menu-open');
+        const gatilho = document.querySelector('.mobile-menu-toggle');
+        const overlay = app.querySelector('.sidebar-overlay');
+        document.body.classList.toggle('mobile-menu-open', aberto);
+        [btn, gatilho].filter(Boolean).forEach((controle) => {
+            controle.setAttribute('aria-expanded', String(aberto));
+            controle.setAttribute('aria-label', aberto ? 'Fechar menu' : 'Abrir menu');
+        });
+        if (overlay) {
+            overlay.setAttribute('aria-hidden', String(!aberto));
+            overlay.tabIndex = aberto ? 0 : -1;
+        }
+        if (aberto) {
+            const primeiroLink = app.querySelector('.sidebar-nav a');
+            if (primeiroLink) primeiroLink.focus();
+        } else if (gatilho && window.matchMedia('(max-width: 900px)').matches) {
+            gatilho.focus();
+        }
+        return;
+    }
+
     const recolhido = app.classList.toggle('collapsed');
     btn.setAttribute('aria-expanded', String(!recolhido));
     btn.setAttribute('aria-label', recolhido ? 'Expandir menu' : 'Recolher menu');
@@ -421,9 +443,165 @@ function toggleSidebar() {
     } catch (e) { }
 }
 
+function inicializarMenuMobile() {
+    const app = document.getElementById('appContainer');
+    const sidebar = app && app.querySelector('.sidebar');
+    const topbar = document.querySelector('.dashboard-topbar, .config-page .topbar');
+    if (!app || !sidebar || !topbar) return;
+
+    let gatilho = topbar.querySelector('.mobile-menu-toggle');
+    if (!gatilho) {
+        gatilho = document.createElement('button');
+        gatilho.type = 'button';
+        gatilho.className = 'icon-btn mobile-menu-toggle';
+        gatilho.textContent = '☰';
+        gatilho.setAttribute('aria-label', 'Abrir menu');
+        gatilho.setAttribute('aria-expanded', 'false');
+        gatilho.setAttribute('aria-controls', 'appContainer');
+        topbar.insertBefore(gatilho, topbar.firstChild);
+    }
+    gatilho.addEventListener('click', toggleSidebar);
+    const botaoSidebar = document.getElementById('sidebarToggle');
+    if (botaoSidebar) {
+        botaoSidebar.setAttribute('aria-expanded', 'false');
+        botaoSidebar.setAttribute('aria-label', 'Abrir menu');
+    }
+
+    let overlay = app.querySelector('.sidebar-overlay');
+    if (!overlay) {
+        overlay = document.createElement('button');
+        overlay.type = 'button';
+        overlay.className = 'sidebar-overlay';
+        overlay.setAttribute('aria-label', 'Fechar menu');
+        overlay.setAttribute('aria-hidden', 'true');
+        overlay.tabIndex = -1;
+        sidebar.after(overlay);
+    }
+    overlay.addEventListener('click', () => {
+        if (app.classList.contains('mobile-menu-open')) toggleSidebar();
+    });
+
+    sidebar.querySelectorAll('.sidebar-nav a').forEach((link) => {
+        link.addEventListener('click', () => {
+            if (app.classList.contains('mobile-menu-open')) toggleSidebar();
+        });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && app.classList.contains('mobile-menu-open')) {
+            toggleSidebar();
+        }
+    });
+
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 900 && app.classList.contains('mobile-menu-open')) {
+            toggleSidebar();
+        }
+    }, { passive: true });
+}
+
+function inicializarAnimacoesDeEntrada() {
+    const seletores = [
+        '[data-intro]',
+        '.metric-card-dark',
+        '.metric-card-light',
+        '.chart-box-main',
+        '.allocation-box',
+        '.dist-box',
+        '.positions-table-box',
+        '.inv-calc-card',
+        '.chart-line path',
+        '.num',
+        '[data-counter-value]'
+    ].join(', ');
+    const elementos = Array.from(document.querySelectorAll(seletores));
+    if (!elementos.length) return;
+
+    const contadoresIniciados = new WeakSet();
+    function iniciarContador(elemento) {
+        if (contadoresIniciados.has(elemento)) return;
+        contadoresIniciados.add(elemento);
+
+        const alvo = Number(elemento.dataset.counterValue || elemento.dataset.max);
+        if (!Number.isFinite(alvo)) return;
+
+        const moeda = elemento.dataset.counterFormat === 'currency';
+        const decimal = !moeda && !Number.isInteger(alvo);
+        const formatar = (valor) => moeda
+            ? valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+            : (decimal ? valor.toFixed(1) : Math.round(valor)).toString().replace('.', ',');
+
+        if (
+            document.body.classList.contains('a11y-reduced-motion') ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+            elemento.textContent = formatar(alvo);
+            return;
+        }
+
+        const duracao = moeda ? 3200 : 2000;
+        const inicio = performance.now();
+        function atualizar(agora) {
+            const progresso = Math.min((agora - inicio) / duracao, 1);
+            const suavizado = 1 - Math.pow(1 - progresso, 3);
+            elemento.textContent = formatar(alvo * suavizado);
+            if (progresso < 1) requestAnimationFrame(atualizar);
+        }
+        requestAnimationFrame(atualizar);
+    }
+
+    function revelar(elemento) {
+        const temporizador = Number(elemento.dataset.animationFallback);
+        if (temporizador) window.clearTimeout(temporizador);
+        delete elemento.dataset.animationFallback;
+        elemento.classList.add('visivel');
+        if (elemento.matches('.num, [data-counter-value]')) iniciarContador(elemento);
+    }
+
+    if (!('IntersectionObserver' in window)) {
+        elementos.forEach((elemento) => {
+            elemento.classList.add('animacao-entrada');
+            revelar(elemento);
+        });
+        return;
+    }
+
+    const observador = new IntersectionObserver((entradas) => {
+        entradas.forEach((entrada) => {
+            if (!entrada.isIntersecting) return;
+            revelar(entrada.target);
+            observador.unobserve(entrada.target);
+        });
+    }, { threshold: 0.05 });
+
+    elementos.forEach((elemento) => {
+        elemento.classList.add('animacao-entrada');
+        if (elemento.matches('.chart-line path')) {
+            elemento.classList.remove('animacao-entrada');
+        }
+
+        const temporizador = window.setTimeout(() => {
+            revelar(elemento);
+            observador.unobserve(elemento);
+        }, 600);
+        elemento.dataset.animationFallback = String(temporizador);
+        observador.observe(elemento);
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const $ = (id) => document.getElementById(id);
     const store = window.nexusStore;
+
+    inicializarMenuMobile();
+    inicializarAnimacoesDeEntrada();
+    const updateTime = document.querySelector('.update-time');
+    if (updateTime) {
+        updateTime.textContent = `Atualizado hoje, às ${new Date().toLocaleTimeString('pt-BR', {
+            hour: '2-digit',
+            minute: '2-digit'
+        })}`;
+    }
 
     function obterIniciais(nome) {
         return String(nome || '')
@@ -1536,22 +1714,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function emailValido(email) {
-        return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+        return email.trim().length > 0;
     }
 
     function cpfValido(valor) {
-        const cpf = valor.replace(/\D/g, '');
-        if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
-
-        for (let t = 9; t < 11; t++) {
-            let soma = 0;
-            for (let i = 0; i < t; i++) {
-                soma += parseInt(cpf[i], 10) * (t + 1 - i);
-            }
-            const digito = ((soma * 10) % 11) % 10;
-            if (digito !== parseInt(cpf[t], 10)) return false;
-        }
-        return true;
+        return valor.replace(/\D/g, '').length === 11;
     }
 
     document.querySelectorAll('.auth-form input').forEach((input) => {
@@ -1602,21 +1769,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const textoForca = $('forcaTexto');
 
     function calcularForca(valor) {
-        let pontos = 0;
-        if (valor.length >= 8) pontos++;
-        if (/[a-z]/.test(valor) && /[A-Z]/.test(valor)) pontos++;
-        if (/\d/.test(valor)) pontos++;
-        if (/[^A-Za-z0-9]/.test(valor)) pontos++;
-        return valor.length === 0 ? 0 : Math.max(pontos, 1);
+        return valor.length === 0 ? 0 : Math.min(4, Math.ceil(valor.length / 2));
     }
 
     if (senhaCadastro && barras && textoForca) {
         const rotulos = [
-            'Use 8 ou mais caracteres, com letras, números e símbolos.',
-            'Senha fraca',
-            'Senha razoável',
-            'Senha boa',
-            'Senha forte'
+            'Use pelo menos 8 caracteres.',
+            'Continue digitando',
+            'Continue digitando',
+            'Quase lá: mínimo de 8 caracteres.',
+            'Tamanho mínimo atingido.'
         ];
 
         senhaCadastro.addEventListener('input', () => {
@@ -1641,8 +1803,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const valorSenha = $('senha').value;
             const confirmar = $('confirmarSenha').value;
 
-            if (nome.split(/\s+/).length < 2) {
-                mostrarErroAuth('nome', 'Informe seu nome completo.');
+            if (nome.length < 2) {
+                mostrarErroAuth('nome', 'Informe seu nome.');
                 valido = false;
             }
             if (nomeInstituicao.length < 2) {
@@ -1650,19 +1812,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 valido = false;
             }
             if (!emailValido(email)) {
-                mostrarErroAuth('email', 'Informe um e-mail válido.');
+                mostrarErroAuth('email', 'Informe seu e-mail.');
                 valido = false;
             }
             if (!cpfValido(cpf)) {
-                mostrarErroAuth('cpf', 'CPF inválido.');
+                mostrarErroAuth('cpf', 'Informe exatamente 11 dígitos numéricos.');
                 valido = false;
             }
             if (celular.length < 10) {
                 mostrarErroAuth('celular', 'Informe um celular com DDD.');
                 valido = false;
             }
-            if (calcularForca(valorSenha) < 3 || valorSenha.length < 8) {
-                mostrarErroAuth('senha', 'Use 8+ caracteres, misturando letras, números ou símbolos.');
+            if (valorSenha.length < 8) {
+                mostrarErroAuth('senha', 'Use pelo menos 8 caracteres.');
                 valido = false;
             }
             if (confirmar !== valorSenha || confirmar === '') {
@@ -1697,7 +1859,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 const credentials = await window.nexusHashPassword(valorSenha);
                 store.dispatch({
                     type: 'REGISTER_ACCOUNT',
-                    manager: { name: nome, email: email.toLocaleLowerCase('pt-BR'), role: cargo, credentials },
+                    manager: {
+                        name: nome,
+                        email: email.toLocaleLowerCase('pt-BR'),
+                        cpf: cpf.replace(/\D/g, ''),
+                        phone: celular,
+                        role: cargo,
+                        credentials
+                    },
                     institution: { name: nomeInstituicao }
                 });
                 $('nomeBoasVindas').textContent = nome.split(/\s+/)[0];

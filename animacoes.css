@@ -1,0 +1,250 @@
+.nav-links a {
+    transition: color 0.2s;
+}
+
+.btn-cta {
+    transition: transform 0.2s, opacity 0.2s;
+}
+
+.btn-primary {
+    transition: transform 0.2s;
+}
+
+.feature-card {
+    transition: transform 0.2s;
+}
+
+.btn-dark,
+.btn-dark-submit {
+    transition: background 0.2s;
+}
+
+.footer-col ul li a {
+    transition: color 0.2s;
+}
+
+.nav-item {
+    transition: all 0.2s;
+}
+
+.btn-pink-solid,
+.tabs-pill .tab,
+.help-chip,
+.mov-page,
+.mov-nav-btn {
+    transition: background 0.2s, color 0.2s;
+}
+
+.bar {
+    transition: height 0.3s;
+}
+
+.sidebar {
+    transition: transform 0.25s ease, padding 0.25s ease, visibility 0.25s ease;
+}
+
+.app-container {
+    transition: grid-template-columns 0.25s ease;
+}
+
+.nav-icon {
+    transition: opacity 0.2s, color 0.2s;
+}
+
+.charts-row.v2 .bar {
+    transition: background 0.2s, height 0.3s;
+}
+
+.tabs-pill .tab {
+    transition: background 0.2s, color 0.2s;
+}
+
+.periodo-presets button {
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.strength-bars span {
+    transition: background 0.2s;
+}
+
+.help-chip {
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.faq-item {
+    transition: border-color 0.2s;
+}
+
+.inv-input-box {
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.inv-btn-simular {
+    transition: opacity 0.2s, transform 0.15s;
+}
+
+.fmt-opt {
+    transition: border-color 0.2s, background-color 0.2s;
+}
+
+.rel-toast {
+    transition: opacity 0.25s, transform 0.25s;
+}
+
+.config-page button,
+.config-page a,
+.config-page input {
+    transition: 0.18s ease;
+}
+
+.config-page .toggle-thumb {
+    transition: transform 0.18s;
+}
+
+.welcome-action {
+    transition: background 0.18s, border-color 0.18s, transform 0.18s;
+}
+
+.investment-simulator-cta-button {
+    transition: background-color 0.2s, transform 0.2s;
+}
+
+.dist-item,
+.charts-row.v2 .legend-item {
+    transition: background-color 0.2s, border-color 0.2s, transform 0.2s;
+}
+
+.charts-row.v2 .donut-ring {
+    transition: transform 0.28s ease, filter 0.28s ease;
+}
+
+.charts-row.v2 .donut-center-text {
+    transition: transform 0.28s ease;
+}
+
+.sidebar-toggle-btn,
+.mobile-menu-toggle {
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
+}
+
+.sidebar-overlay {
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.animacao-entrada {
+    opacity: 0;
+    transform: translateY(12px);
+}
+
+.animacao-entrada.visivel {
+    animation: nexus-entrada 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animacao-entrada[data-intro-delay="100"].visivel { animation-delay: 100ms; }
+.animacao-entrada[data-intro-delay="120"].visivel { animation-delay: 120ms; }
+.animacao-entrada[data-intro-delay="180"].visivel { animation-delay: 180ms; }
+.animacao-entrada[data-intro-delay="200"].visivel { animation-delay: 200ms; }
+.animacao-entrada[data-intro-delay="220"].visivel { animation-delay: 220ms; }
+.animacao-entrada[data-intro-delay="240"].visivel { animation-delay: 240ms; }
+.animacao-entrada[data-intro-delay="260"].visivel { animation-delay: 260ms; }
+.animacao-entrada[data-intro-delay="300"].visivel { animation-delay: 300ms; }
+.animacao-entrada[data-intro-delay="320"].visivel { animation-delay: 320ms; }
+.animacao-entrada[data-intro-delay="340"].visivel { animation-delay: 340ms; }
+.animacao-entrada[data-intro-delay="400"].visivel { animation-delay: 400ms; }
+.animacao-entrada[data-intro-delay="420"].visivel { animation-delay: 420ms; }
+.animacao-entrada[data-intro-delay="480"].visivel { animation-delay: 480ms; }
+.animacao-entrada[data-intro-delay="500"].visivel { animation-delay: 500ms; }
+.animacao-entrada[data-intro-delay="560"].visivel { animation-delay: 560ms; }
+.animacao-entrada[data-intro-delay="600"].visivel { animation-delay: 600ms; }
+.animacao-entrada[data-intro-delay="640"].visivel { animation-delay: 640ms; }
+.animacao-entrada[data-intro-delay="700"].visivel { animation-delay: 700ms; }
+.animacao-entrada[data-intro-delay="720"].visivel { animation-delay: 720ms; }
+.animacao-entrada[data-intro-delay="800"].visivel { animation-delay: 800ms; }
+.animacao-entrada[data-intro-delay="900"].visivel { animation-delay: 900ms; }
+.animacao-entrada[data-intro-delay="960"].visivel { animation-delay: 960ms; }
+.animacao-entrada[data-intro-delay="1000"].visivel { animation-delay: 1000ms; }
+
+.chart-line path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+}
+
+.chart-line path.visivel {
+    animation: nexus-draw-line 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.btn-cta,
+.btn-primary,
+.btn-dark-submit,
+.btn-pink-solid,
+.investment-simulator-cta-button {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+}
+
+.btn-cta::after,
+.btn-primary::after,
+.btn-dark-submit::after,
+.btn-pink-solid::after,
+.investment-simulator-cta-button::after {
+    position: absolute;
+    inset: -80% auto -80% -45%;
+    width: 35%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.48), transparent);
+    content: "";
+    pointer-events: none;
+    transform: translateX(-180%) rotate(18deg);
+    transition: transform 0.75s ease;
+}
+
+.btn-cta:hover::after,
+.btn-primary:hover::after,
+.btn-dark-submit:hover::after,
+.btn-pink-solid:hover::after,
+.investment-simulator-cta-button:hover::after {
+    transform: translateX(520%) rotate(18deg);
+}
+
+@keyframes nexus-entrada {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes nexus-draw-line {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+body.a11y-reduced-motion .animacao-entrada,
+body.a11y-reduced-motion .animacao-entrada.visivel {
+    opacity: 1;
+    transform: none;
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+
+    .animacao-entrada,
+    .animacao-entrada.visivel {
+        opacity: 1;
+        transform: none;
+        animation: none;
+    }
+}

@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="bonitinho.css">
+    <link rel="stylesheet" href="animacoes.css">
 </head>
 
 <body>
@@ -72,7 +73,7 @@
                             <span class="label-tiny">Patrimônio total</span>
                             <span class="badge-growth">+8,4%</span>
                         </div>
-                        <h2 class="patrimonio-value">R$ 842.390,18</h2>
+                        <h2 class="patrimonio-value" data-counter-value="842390.18" data-counter-format="currency">R$ 842.390,18</h2>
 
                         <!-- PEDIR A MIGUEEEEL -->
                         <small class="update-time">Atualizado hoje, às 14:32</small>
@@ -87,7 +88,7 @@
                         <div class="chart-container">
                             <svg class="chart-line" viewBox="0 0 320 80" preserveAspectRatio="none">
                                 <path d="M 0 65 Q 60 50 120 42 T 240 25 T 320 15" fill="none" stroke="#FF65C3"
-                                    stroke-width="3" />
+                                    stroke-width="3" pathLength="1" />
                             </svg>
                         </div>
                     </div>
@@ -219,7 +220,6 @@
 
     <script src="https://unpkg.com/redux@4.2.1/dist/redux.min.js"></script>
     <script src="funcionalidades.js"></script>
-    <script src="animacoes.js"></script>
 </body>
 
 </html>

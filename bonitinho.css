@@ -111,7 +111,6 @@ body {
     color: var(--text-muted-on-dark);
     text-decoration: none;
     font-size: 14px;
-    transition: color 0.2s;
 }
 
 .nav-links a:hover,
@@ -142,7 +141,6 @@ body {
     display: flex;
     align-items: center;
     gap: 6px;
-    transition: transform 0.2s, opacity 0.2s;
 }
 
 .btn-cta:hover {
@@ -199,7 +197,6 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    transition: transform 0.2s;
 }
 
 .btn-primary:hover {
@@ -426,7 +423,6 @@ body {
     border: 1px solid var(--border-light);
     border-radius: 20px;
     padding: 40px 32px;
-    transition: transform 0.2s;
 }
 
 .feature-card:hover {
@@ -550,7 +546,6 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    transition: background 0.2s;
 }
 
 .btn-dark:hover {
@@ -596,7 +591,6 @@ body {
     color: var(--text-muted);
     text-decoration: none;
     font-size: 13px;
-    transition: color 0.2s;
 }
 
 .footer-col ul li a:hover {
@@ -821,7 +815,6 @@ body {
     justify-content: center;
     align-items: center;
     gap: 8px;
-    transition: background 0.2s;
 }
 
 .btn-dark-submit:hover {
@@ -949,7 +942,6 @@ body {
     text-decoration: none;
     font-size: 14px;
     font-weight: 500;
-    transition: all 0.2s;
 }
 
 .nav-item:hover {
@@ -1148,7 +1140,6 @@ body {
     align-items: center;
     gap: 8px;
     cursor: pointer;
-    transition: background 0.2s;
 }
 
 .btn-pink-solid svg {
@@ -1328,7 +1319,6 @@ body {
     flex-direction: column;
     align-items: center;
     position: relative;
-    transition: height 0.3s;
 }
 
 .bar span {
@@ -1506,11 +1496,9 @@ body {
 
 .sidebar {
     overflow: hidden;
-    transition: padding .25s ease;
 }
 
 .app-container {
-    transition: grid-template-columns .25s ease;
 }
 
 .logo-inner {
@@ -1557,7 +1545,6 @@ body {
     flex-shrink: 0;
     color: var(--color-white);
     opacity: 0.85;
-    transition: opacity .2s, color .2s;
 }
 
 .nav-item:hover .nav-icon {
@@ -1708,7 +1695,6 @@ body {
     width: 32px;
     border-radius: 8px;
     background: var(--chart-lilac-soft);
-    transition: background .2s, height .3s;
 }
 
 .charts-row.v2 .bar:hover {
@@ -2005,7 +1991,6 @@ body {
     color: var(--text-secondary-light);
     border-radius: 9px;
     cursor: pointer;
-    transition: background .2s, color .2s;
 }
 
 .tabs-pill .tab:hover {
@@ -2254,7 +2239,6 @@ body {
     padding: 6px 10px;
     border-radius: 8px;
     cursor: pointer;
-    transition: background .2s, border-color .2s;
 }
 
 .periodo-presets button:hover {
@@ -2420,7 +2404,6 @@ body {
     height: 4px;
     border-radius: 99px;
     background: var(--border-light);
-    transition: background 0.2s;
 }
 
 .strength-bars.level-1 span:nth-child(-n+1) {
@@ -2693,7 +2676,6 @@ a.btn-dark-submit {
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.2s, color 0.2s, border-color 0.2s;
 }
 
 .help-chip:hover {
@@ -2716,7 +2698,6 @@ a.btn-dark-submit {
     background: var(--color-white);
     border: 1px solid var(--border-light);
     border-radius: 14px;
-    transition: border-color 0.2s;
 }
 
 .faq-item[open] {
@@ -3018,7 +2999,6 @@ a.btn-dark-submit {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: background .2s, color .2s;
 }
 
 .mov-nav-btn {
@@ -3288,7 +3268,6 @@ a.btn-dark-submit {
     border: 1px solid var(--border-light);
     border-radius: 10px;
     padding: 10px 14px;
-    transition: border-color .2s, background .2s;
 }
 
 .inv-input-box:focus-within {
@@ -3460,7 +3439,6 @@ a.btn-dark-submit {
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;
-    transition: opacity .2s, transform .15s;
 }
 
 .inv-btn-simular:hover {
@@ -3579,7 +3557,6 @@ a.btn-dark-submit {
     border: 1px solid var(--border-light);
     border-radius: 12px;
     cursor: pointer;
-    transition: border-color .2s, background-color .2s;
 }
 
 .fmt-opt:has(input:checked) {
@@ -3677,7 +3654,7 @@ a.btn-dark-submit {
     font-size: 14px;
     opacity: 0;
     transform: translateY(10px);
-    transition: .25s;
+
     pointer-events: none;
 }
 
@@ -4054,12 +4031,6 @@ a.btn-dark-submit {
 .config-page button,
 .config-page input {
     font: inherit;
-}
-
-.config-page button,
-.config-page a,
-.config-page input {
-    transition: 0.18s ease;
 }
 
 .config-page .sidebar {
@@ -4666,7 +4637,6 @@ a.btn-dark-submit {
     height: 18px;
     border-radius: 50%;
     background: var(--color-white);
-    transition: transform 0.18s;
 }
 
 .config-page .toggle input:checked + .toggle-track {
@@ -4954,7 +4924,6 @@ body.a11y-high-contrast .config-page .external-link {
     background: rgba(255, 255, 255, 0.05);
     color: var(--color-white);
     text-decoration: none;
-    transition: background 0.18s, border-color 0.18s, transform 0.18s;
 }
 
 .welcome-action:hover {
@@ -5650,7 +5619,6 @@ body.a11y-reduced-motion *::after {
     font: inherit;
     font-size: 12px;
     font-weight: 700;
-    transition: background-color .2s, transform .2s;
 }
 
 .investment-simulator-cta-button:hover {
@@ -6318,7 +6286,6 @@ body.a11y-reduced-motion *::after {
     font: inherit;
     text-align: left;
     cursor: pointer;
-    transition: background-color 0.2s, border-color 0.2s, transform 0.2s;
 }
 
 .dist-item:hover,
@@ -6360,7 +6327,6 @@ body.a11y-reduced-motion *::after {
     font: inherit;
     text-align: left;
     cursor: pointer;
-    transition: background-color 0.2s, border-color 0.2s, transform 0.2s;
 }
 
 .charts-row.v2 .legend-item:hover,
@@ -6375,7 +6341,6 @@ body.a11y-reduced-motion *::after {
 }
 
 .charts-row.v2 .donut-ring {
-    transition: transform 0.28s ease, filter 0.28s ease;
 }
 
 .charts-row.v2 .donut-ring.is-interacting {
@@ -6385,7 +6350,6 @@ body.a11y-reduced-motion *::after {
 
 .charts-row.v2 .donut-center-text {
     transform: rotate(var(--allocation-counter-rotation, 0deg));
-    transition: transform 0.28s ease;
 }
 
 .chart-range-control {
@@ -6503,11 +6467,129 @@ body.a11y-reduced-motion *::after {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .dist-item,
-    .charts-row.v2 .legend-item,
-    .charts-row.v2 .donut-ring {
-        transition: none;
+.mobile-menu-toggle {
+    display: none;
+}
+
+.sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: block;
+    border: 0;
+    background: rgba(6, 0, 18, 0.72);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    cursor: pointer;
+}
+
+@media (max-width: 900px) {
+    .app-container,
+    .app-container.collapsed {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .app-container .sidebar,
+    .app-container.collapsed .sidebar,
+    .config-page .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 1001;
+        width: min(320px, 86vw) !important;
+        height: 100vh;
+        height: 100dvh;
+        min-width: 0;
+        max-height: 100vh;
+        padding: 20px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        transform: translateX(-100%);
+        visibility: hidden;
+        border-right: 1px solid var(--border-color);
+        border-bottom: 0;
+    }
+
+    .app-container.mobile-menu-open .sidebar,
+    .config-page .app-container.mobile-menu-open .sidebar {
+        transform: translateX(0);
+        visibility: visible;
+    }
+
+    .app-container.collapsed .sidebar-logo {
+        flex-direction: row;
+        justify-content: space-between;
+    }
+
+    .app-container.collapsed .logo-text-group,
+    .app-container.collapsed .sidebar .user-info-text,
+    .app-container.collapsed .acc-text {
+        display: flex;
+    }
+
+    .app-container.collapsed .sidebar-section-title {
+        display: block;
+    }
+
+    .app-container.collapsed .nav-item span {
+        display: inline;
+    }
+
+    .app-container.collapsed .nav-item {
+        justify-content: flex-start;
+        gap: 8px;
+        padding: 8px 10px;
+    }
+
+    .app-container.collapsed .account-selector-sidebar {
+        justify-content: flex-start;
+    }
+
+    .app-container.collapsed .user-profile-box {
+        flex-direction: row;
+    }
+
+    .sidebar-toggle-btn,
+    .mobile-menu-toggle {
+        display: inline-flex;
+        width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .mobile-menu-toggle {
+        display: none;
+    }
+
+    .dashboard-topbar .mobile-menu-toggle,
+    .config-page .topbar .mobile-menu-toggle {
+        display: inline-flex;
+    }
+
+    .dashboard-topbar,
+    .config-page .topbar {
+        min-width: 0;
+    }
+
+    .config-page .topbar {
+        right: 0;
+        left: 0;
+        height: auto;
+        min-height: 72px;
+        padding: 12px 16px;
+    }
+
+    .app-container.mobile-menu-open .sidebar-overlay {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    body.mobile-menu-open {
+        overflow: hidden;
     }
 }
+
 
